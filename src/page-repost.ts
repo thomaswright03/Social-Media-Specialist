@@ -11,6 +11,7 @@ import type { Vault } from "./vault.ts";
 type Fetch = typeof fetch;
 
 export const repostTarget = (videoId: string) => `fb-repost:${videoId}`;
+export const RATE_LIMITED = /limit how often/i;
 export const REPOST_AGE_MS = 48 * 3600_000;
 
 /** The cutoff from the subject box ("go before 2026-11-26T18:52Z"), else 48 hours before now. */
@@ -31,7 +32,9 @@ export async function repostPage(d: { vault: Vault; page: FacebookPageClient; lo
   if (!d.page.reelFiles || !d.page.publishReelFile) throw new Error("This Facebook Page client can't list or upload Reels.");
   const f = d.fetchImpl ?? fetch;
   const reels = (await d.page.reelFiles(500)).sort((a, b) => a.createdAt.localeCompare(b.createdAt));
-  const done = new Set((await d.vault.actions(5000)).filter((a) => a.target?.startsWith("fb-repost:") && (a.kind === "posted" || a.kind === "post_failed")).map((a) => a.target!));
+  // Facebook's spam limit ("We limit how often you can post") refuses before anything goes out, so those can run again.
+  const final = (a: { kind: string; detail: string | null }) => a.kind === "posted" || (a.kind === "post_failed" && !RATE_LIMITED.test(a.detail ?? ""));
+  const done = new Set((await d.vault.actions(5000)).filter((a) => a.target?.startsWith("fb-repost:") && final(a)).map((a) => a.target!));
   const result: RepostResult = { planned: [], reposted: [], failed: [], already: 0, newer: 0 };
   for (const r of reels) {
     if (!(Date.parse(r.createdAt) < d.cutoff.getTime())) result.newer++;
@@ -60,6 +63,11 @@ export async function repostPage(d: { vault: Vault; page: FacebookPageClient; lo
     } catch (err) {
       const error = err instanceof Error ? err.message : String(err);
       result.failed.push({ reel: r, error });
+      if (RATE_LIMITED.test(error)) {
+        d.log(`Facebook's posting limit was hit; "${title(r)}" and the rest wait for the next run.`);
+        await d.vault.logAction({ kind: "post_failed", summary: `Facebook's posting limit held back the repost of "${title(r)}"; it goes on the next run.`, detail: error.slice(0, 500), target: repostTarget(r.id), onInstagram: false, ok: false }, d.now);
+        break;
+      }
       d.log(`Facebook refused the repost of "${title(r)}": ${error}`);
       await d.vault.logAction({ kind: "post_failed", summary: `Tried to repost the Page Reel "${title(r)}"; it was refused, and it won't be tried again on its own.`, detail: error.slice(0, 500), target: repostTarget(r.id), onInstagram: false, ok: false }, d.now);
     }
