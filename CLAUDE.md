@@ -17,6 +17,9 @@ until the variable `YOUTUBE_CROSSPOST` is `on`: Thomas chose to wait for Google'
 turn it on and run the backfill.
 The one other way in is `youtube-backfill` (Thomas, 2026-11-21: "all the reels that the ai has posted ... need to
 be uploaded and posted as youtube shorts"): Reels already public on Instagram, only when run with "go", each once. Keep the tests for this passing.
+The other is `page-repost` (Thomas, 2026-11-28: "Do a repost of all facebook posts that were posted more than 48 hours
+ago from this moment right now."): the Page's own Reels from before the cutoff, which stayed hidden while the Meta app
+was in Development mode, posted again on the Page only, only when run with "go", each once (`src/page-repost.ts`).
 
 Exception, the pipeline's own Reels (Thomas, 2026-11-21: "I want the AI to post 5 times a day with variety of
 content. It can start doing so without my approval. I am lifting that gate."; before that, since 2026-11-10, they
