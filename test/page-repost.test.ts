@@ -77,6 +77,23 @@ describe("page-repost", () => {
     expect(again.planned).toHaveLength(0);
   });
 
+  it("stops at Facebook's posting limit and tries those again on the next run", async () => {
+    const vault = await memoryVault();
+    let limited = true;
+    const { page, sent } = fakePage();
+    const publish = page.publishReelFile!;
+    page.publishReelFile = async (video, description) => {
+      if (limited && description.startsWith("Reel b")) throw new Error("Instagram said: We limit how often you can post, comment or do other things");
+      return publish(video, description);
+    };
+    const r = await repostPage({ vault, page, log: () => {}, go: true, cutoff: CUTOFF, fetchImpl: cdn, now: NOW });
+    expect(r.reposted.map((x) => x.reel.id)).toEqual(["a"]);
+    limited = false;
+    const again = await repostPage({ vault, page, log: () => {}, go: true, cutoff: CUTOFF, fetchImpl: cdn, now: NOW });
+    expect(again.reposted.map((x) => x.reel.id)).toEqual(["b"]);
+    expect(sent).toHaveLength(2);
+  });
+
   it("stops when paused on the Vault page", async () => {
     const vault = await memoryVault();
     await vault.saveSettings({ paused: true });
