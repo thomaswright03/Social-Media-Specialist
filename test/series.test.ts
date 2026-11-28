@@ -3,7 +3,7 @@ import { createClient } from "@libsql/client";
 import { formatBrief, gateFormat } from "../src/pipeline/formats.ts";
 import { gateScript } from "../src/pipeline/gates.ts";
 import { DAILY_MIX, LIVE_SERIES, SERIES_DAY_TRIES, SERIES_SLOT, seriesForSlot } from "../src/pipeline/reel.ts";
-import { NIGHT_DESK, OUTRO, SERIES_SECONDS, SERIES_SHOTS, nextEpisode, seriesBrief, seriesChecks, seriesIdeaCheck, seriesLook, seriesProgress } from "../src/pipeline/series.ts";
+import { NIGHT_DESK, OUTRO, SERIES_SECONDS, SERIES_SHOTS, nextEpisode, seriesBrief, seriesChecks, seriesIdeaCheck, seriesLook, seriesProgress, withoutQuotes } from "../src/pipeline/series.ts";
 import { pipelineFile } from "../src/pipeline/stages.ts";
 import { Vault } from "../src/vault.ts";
 
@@ -75,6 +75,18 @@ describe("The Night Desk", () => {
     expect(leak.find((c) => !c.passed)?.detail).toContain('"crow" (from "The pen that comes back different")');
     expect(failed(seriesChecks(ep1, { ...draft, caption: "Would you have waited? #motel" }))).toEqual(["The caption carries #TheNightDesk"]);
     expect(failed(seriesChecks(ep1, { ...draft, shots: shots.map((s) => ({ ...s, visual: s.visual.replace(/pom-pom hat/g, "cap") })) }))).toEqual(["The guest's marker is named in the drawings"]);
+  });
+
+  it("doesn't take Ruth's name written on a note for a drawing of Ruth (run 45672847178)", () => {
+    const withNote = (n: (typeof shots)[number]) => [...shots.slice(0, 4), { ...n, start: 15, end: 19 }, { ...shots[4]!, start: 19, end: 23 }];
+    const note = { start: 15, end: 19, line: "The next night, a note sat by the bell.", visual: "On the wooden front desk beside the brass bell lies a scrap of paper with wobbly crayon letters 'SORRY, RUTH', and a red crayon lies next to it." };
+    expect(failed(seriesChecks(ep1, { ...draft, shots: withNote(note) }))).toEqual([]);
+    const curly = { ...note, visual: "Close on a crayon note reading “SORRY RUTH” by the bell." };
+    expect(failed(seriesChecks(ep1, { ...draft, shots: withNote(curly) }))).toEqual([]);
+    // Ruth herself in the same drawing still needs her glasses.
+    const both = { ...note, visual: "Ruth holds a crayon note reading 'SORRY, RUTH'." };
+    expect(failed(seriesChecks(ep1, { ...draft, shots: withNote(both) }))).toEqual([expect.stringMatching(/always with her round glasses/)]);
+    expect(withoutQuotes("Ruth's pen and Ruth's lamp")).toBe("Ruth's pen and Ruth's lamp");
   });
 
   it("lets the outro say the next part, and nothing else name a part (Thomas, 2026-11-23)", () => {

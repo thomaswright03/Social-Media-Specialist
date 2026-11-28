@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { cameraFor, CAP_MAX_HEIGHT, CAPTION_TOP, captionChunks, captionWords, composeHtml, repeatsLine, LEAD, MIN_SHOT, TAIL, timeline, totalSeconds } from "../src/pipeline/compose.ts";
-import { endQuestionText, keyFrameNumbers, mismatchedShots, picturesLine, picturesVote } from "../src/pipeline/produce.ts";
+import { endQuestionText, keyFrameNumbers, mismatchedShots, picturesLine, picturesVote, picturesWhy } from "../src/pipeline/produce.ts";
 import { castFrom, castProblems, castSheet, drawScene, missingRefs, NO_CAST, safeSvg, svgFrom, svgProblems, withCast } from "../src/pipeline/scenes.ts";
 import { stagePrompt } from "../src/pipeline/stages.ts";
 import { SAFE } from "../src/pipeline/gates.ts";
@@ -207,6 +207,17 @@ describe("redrawing the shots a viewer says don't match the voice", () => {
     expect(picturesVote(["PICTURES: 03, 08", "PICTURES: 08", "PICTURES: fine"], 13).detail).toMatch(/8 \(each flagged by 2\+ of 3 viewers\)/);
     expect(picturesVote(["PICTURES: they don't fit", "PICTURES: the art is off", "PICTURES: fine"], 13)).toMatchObject({ ok: false });
     expect(picturesVote(["PICTURES: fine", "PICTURES: fine", "PICTURES: fine"], 13)).toEqual({ ok: true, shots: [] });
+  });
+
+  it("keeps what each viewer said a picture is missing, for the redraw, without reading its numbers as shots", () => {
+    const a = "Story.\nCONFUSED: nothing\nPICTURES: 3, 7\nWHY: 3: the voice names the Starlite Motel but no sign shows it; shot-07.jpg - the door doesn't look locked";
+    const b = "Story.\nCONFUSED: nothing\nPICTURES: 03\nWHY: 03: the watch reading 3:07 isn't in the picture";
+    expect(picturesVote([a, b], 26).shots).toEqual([3]);
+    const why = picturesWhy([a, b, "PICTURES: fine\nWHY: nothing"], 26);
+    expect(why.get(3)).toEqual(["the voice names the Starlite Motel but no sign shows it", "the watch reading 3:07 isn't in the picture"]);
+    expect(why.get(7)).toEqual(["the door doesn't look locked"]);
+    expect([...why.keys()].sort()).toEqual([3, 7]);
+    expect(picturesWhy(["PICTURES: 40\nWHY: 40: off the end"], 26).size).toBe(0);
   });
 });
 

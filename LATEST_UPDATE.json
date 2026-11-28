@@ -1,12 +1,11 @@
 {
   "date": "November 28, 2026",
-  "summary": "Facebook posts were getting 0 views because the Meta app was in Development mode, which shows its posts only to you. You switched it to Live on November 27. 24 of the Page's 27 older Reels were posted again on November 28; Facebook's posting limit held back the last 3, which go on the next run.",
+  "summary": "The Night Desk's episode 1 failed all 12 of its daily tries from November 25 to 28, so no part has posted. Two fixes: a check was mistaking the note \"SORRY, RUTH\" at the end of the story for a drawing of Ruth without her glasses, and when viewers say a picture doesn't match the voice, the redraw is now told what they said is missing.",
   "frontend": [
-    "Nothing new on the Vault page. Each repost shows on History as \"Reposted the Page Reel ...\", and a refused one as a failure."
+    "Nothing new on the Vault page."
   ],
   "other": [
-    "New command page-repost in social.yml: it lists the Page's Reels older than 48 hours (or older than \"before: <time>\"), and with \"go\" it posts each again once as a new Page Reel, oldest first, with its own description. A repost or refusal is never sent again. The old hidden Reels are left on the Page.",
-    "It only touches the Facebook Page, never Instagram or YouTube, and the Vault's Pause stops it.",
-    "A refusal from Facebook's posting limit (\"We limit how often you can post\") stops the run, and those Reels are tried again on the next run; any other refusal is final."
+    "Stage 4's series check (Ruth always in her round glasses) now ignores words written inside a picture, like a note or sign in quotes. Ruth herself still needs her glasses in every drawing she's in.",
+    "Stage 5's cold viewers now add a WHY line saying what each flagged picture is missing. The redraw (drawn stories) and re-plan (motion-kit Reels) get those reasons. The gate is unchanged: 2 of 3 viewers flagging a shot still fails it."
   ]
 }
