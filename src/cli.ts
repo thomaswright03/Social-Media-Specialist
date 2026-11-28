@@ -13,6 +13,8 @@
 //   youtube-test    signs in to YouTube and reads the channel; uploads nothing
 //   youtube-backfill lists the Reels already on Instagram that aren't on YouTube yet; with "go" in the
 //                   subject box it uploads them as Shorts (Thomas asked, 2026-11-21); "skip: <ids or links>" leaves some out
+//   page-repost     lists the Page's Reels older than 48 hours (or "before: <time>"); with "go" in the subject box it
+//                   posts each again once as a new Page Reel (Thomas asked, 2026-11-28)
 //   hitta-test      sends Hitta a low-urgency test report
 //   ideas           stage 2: picks the next Reel's format (80% entertainment, 20% ads) and keeps 3 ideas
 //                   (REEL_FORMAT or a format after the command picks one by hand)
@@ -43,6 +45,7 @@ import { askClaude, askClaudeReading, handleHittaRequests, libsqlQueryDb } from 
 import { crosspostOn, facebookPageClient } from "./facebook.ts";
 import { youtubeClient, youtubeCreds, youtubeOn } from "./youtube.ts";
 import { backfillYouTube } from "./youtube-backfill.ts";
+import { repostCutoff, repostPage } from "./page-repost.ts";
 import { DISCOVERY_USAGE_STOP, call, currentToken, instagramClient, type DiscoveryState } from "./instagram.ts";
 import { playwrightRenderer } from "./render.ts";
 import { socialAnswerer, VAULT_TABLES } from "./requests.ts";
@@ -399,6 +402,29 @@ async function main() {
     return;
   }
 
+  // Thomas, 2026-11-28: "Do a repost of all facebook posts that were posted more than 48 hours ago from this moment
+  // right now." Lists them unless the subject box says "go".
+  if (command === "page-repost") {
+    const arg = (process.argv[3] ?? "").trim();
+    const go = /^go\b/i.test(arg);
+    const vault = connect();
+    try {
+      const token = await currentToken(vault, { log });
+      const page = token ? facebookPageClient(token.token) : null;
+      if (!page) {
+        console.error("No Facebook Page token: INSTAGRAM_ACCESS_TOKEN must be a Facebook-login token that reaches the Page.");
+        process.exit(2);
+      }
+      const r = await repostPage({ vault, page, log, go, cutoff: repostCutoff(arg, new Date()) });
+      if (go) log(`Reposted ${r.reposted.length}, refused ${r.failed.length}.`);
+      else log('Nothing reposted. Run again with "go" (and "before: <time>" for a set cutoff) in the subject box to repost these.');
+      if (r.failed.length) process.exitCode = 1;
+    } finally {
+      vault.close();
+    }
+    return;
+  }
+
   // The Facebook, YouTube Shorts, TikTok and Instagram sections on the Vault page, read again now.
   if (command === "platforms") {
     const vault = connect();
@@ -597,7 +623,7 @@ async function main() {
   }
 
   if (command !== "run") {
-    console.error(`Unknown command "${command}". Use requests, run, publish, reel-drafts, preview, diagnose, research, accounts-test, ideas, script, produce, reel, voice-test, instagram-test, page-audit, platforms, youtube-test, youtube-backfill or hitta-test.`);
+    console.error(`Unknown command "${command}". Use requests, run, publish, reel-drafts, preview, diagnose, research, accounts-test, ideas, script, produce, reel, voice-test, instagram-test, page-audit, platforms, youtube-test, youtube-backfill, page-repost or hitta-test.`);
     process.exit(2);
   }
 
