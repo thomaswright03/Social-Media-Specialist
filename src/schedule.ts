@@ -74,13 +74,21 @@ export function decideRun(c: DayCount, now: Date): DayDecision {
   return { make: true, why: `Today has ${c.posted} of ${c.target} posted${c.approvedLater ? ` plus ${c.approvedLater} of yours to come` : ""}, so it makes another.` };
 }
 
+/**
+ * Extra Reels on top of the day's five (Thomas, 2026-11-29: "Post 5 new physics reels today on top of what already
+ * is gettinf posted"). Each one run by hand (reels.yml, "extra") logs one History line starting with this, ok when it
+ * posted, so the day's count leaves it out: it neither fills one of the five nor uses up one of MAX_TRIES.
+ */
+export const EXTRA_MARK = "Extra Reel";
+
 /** Today's count: Instagram's own list of posts, the approved posts still to go out today, and the Reels started today. */
-export async function countToday(vault: Pick<Vault, "posts" | "reelsTriedSince">, listMedia: (() => Promise<{ timestamp: string }[]>) | null, now: Date): Promise<DayCount> {
+export async function countToday(vault: Pick<Vault, "posts" | "reelsTriedSince"> & Partial<Pick<Vault, "actions">>, listMedia: (() => Promise<{ timestamp: string }[]>) | null, now: Date): Promise<DayCount> {
   const start = azDayStart(now);
   const end = new Date(start.getTime() + 86_400_000);
   const media = listMedia ? await listMedia() : [];
-  const posted = media.filter((m) => Date.parse(m.timestamp) >= start.getTime() && Date.parse(m.timestamp) < end.getTime()).length;
   const approved = await vault.posts(`"state" IN ('approved','publishing') AND "scheduledFor" IS NOT NULL AND "scheduledFor" < ?`, [vaultNow(end)]);
-  const tries = await vault.reelsTriedSince(start);
+  const extras = vault.actions ? (await vault.actions(300)).filter((a) => a.summary.startsWith(EXTRA_MARK) && Date.parse(a.createdAt) >= start.getTime() && Date.parse(a.createdAt) < end.getTime()) : [];
+  const posted = Math.max(0, media.filter((m) => Date.parse(m.timestamp) >= start.getTime() && Date.parse(m.timestamp) < end.getTime()).length - extras.filter((a) => a.ok).length);
+  const tries = Math.max(0, (await vault.reelsTriedSince(start)) - extras.length);
   return { date: new Date(start.getTime() - AZ_OFFSET_MS).toISOString().slice(0, 10), posted, approvedLater: approved.length, tries, target: DAILY_TARGET, maxTries: MAX_TRIES };
 }

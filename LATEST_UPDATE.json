@@ -1,12 +1,12 @@
 {
   "date": "November 29, 2026",
-  "summary": "No more daily ad. The ad's slot in the five-a-day mix is now another satisfying physics Reel like the balls-and-rings ones, which get the most views. YouTube Shorts are also on: new Reels go there too, and the older Reels are being uploaded in small batches so the channel stays under YouTube's upload limit.",
+  "summary": "Five extra physics Reels today, on top of the usual five. The extras don't count toward the day's five, so the normal Reels keep going too. No more daily ad either: its slot is now another satisfying physics Reel, the kind getting the most views.",
   "frontend": [
-    "Nothing new on the Vault page. History shows each Short uploaded to YouTube, with its link."
+    "History marks each extra as \"Extra Reel on top of the day's five\", posted or not. The Today card still counts only the regular five."
   ],
   "other": [
-    "The day's order is now satisfying, explainer, satisfying, explainer, then the Night Desk episode in the fifth slot (a satisfying Reel when no series is live). An ad can still be made on demand.",
-    "youtube-backfill takes \"max: N\" to upload at most N Reels a run, oldest first, so the story parts go up in order. If YouTube says the channel hit its upload limit, the run stops and nothing is marked as tried.",
-    "\"test: <Reel id or link>\" uploads one named Reel, which is how we found on November 27 that public uploads work without Google's audit."
+    "reels.yml has a new \"extra\" choice (1 to 5): that many satisfying Reels, made one after another, each posted only if it passes every check.",
+    "The day's order is now satisfying, explainer, satisfying, explainer, then the Night Desk episode. An ad can still be made on demand.",
+    "YouTube: older Reels are being uploaded in batches of 8 (youtube-backfill \"max: N\"), stopping cleanly if YouTube's upload limit is hit."
   ]
 }

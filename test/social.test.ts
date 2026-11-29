@@ -6,7 +6,7 @@ import type { FacebookPageClient } from "../src/facebook.ts";
 import { currentToken, graphHost, InstagramError, instagramClient, notPostedError, type InstagramClient } from "../src/instagram.ts";
 import type { Renderer } from "../src/render.ts";
 import { pickPost, socialAnswerer } from "../src/requests.ts";
-import { countToday, DAILY_TARGET, decideRun, MAX_TRIES, nextSlot } from "../src/schedule.ts";
+import { countToday, DAILY_TARGET, decideRun, EXTRA_MARK, MAX_TRIES, nextSlot } from "../src/schedule.ts";
 import { publishDue, RETRY_AFTER_MS, runDaily } from "../src/social.ts";
 import { parseSiteProducts, siteProducts } from "../src/site.ts";
 import { call, setRetryMs } from "../src/instagram.ts";
@@ -175,6 +175,15 @@ describe("scheduling: from 6 AM until five a day", () => {
     await vault.saveStage({ stage: 2, subject: "reel:old", attempt: 1, passed: true, output: null, gate: null }, new Date("2026-10-27T05:00:00Z")); // yesterday 10 PM
     const media = async () => [{ timestamp: "2026-10-27T14:00:00+0000" }, { timestamp: "2026-10-27T06:00:00+0000" }];
     expect(await countToday(vault, media, NOW)).toEqual({ date: "2026-10-27", posted: 1, approvedLater: 1, tries: 1, target: 5, maxTries: MAX_TRIES });
+  });
+  it("leaves extra Reels out of the day's five and its tries (Thomas, 2026-11-29)", async () => {
+    const vault = await memoryVault(PRODUCTS);
+    for (const [s, t] of [["reel:a", "13:05"], ["reel:x1", "14:05"], ["reel:x2", "14:35"]] as const) await vault.saveStage({ stage: 2, subject: s, attempt: 1, passed: true, output: null, gate: null }, new Date(`2026-10-27T${t}:00Z`));
+    await vault.logAction({ kind: "stage", summary: `${EXTRA_MARK} on top of the day's five: posted.`, target: "reel:x1", ok: true }, new Date("2026-10-27T14:30:00Z"));
+    await vault.logAction({ kind: "stage", summary: `${EXTRA_MARK} on top of the day's five: didn't pass.`, target: "reel:x2", ok: false }, new Date("2026-10-27T15:00:00Z"));
+    await vault.logAction({ kind: "stage", summary: `${EXTRA_MARK} from yesterday: posted.`, target: "reel:old", ok: true }, new Date("2026-10-26T15:00:00Z"));
+    const media = async () => [{ timestamp: "2026-10-27T13:30:00+0000" }, { timestamp: "2026-10-27T14:29:00+0000" }];
+    expect(await countToday(vault, media, NOW)).toMatchObject({ posted: 1, tries: 1 });
   });
 });
 
