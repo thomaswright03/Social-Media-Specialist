@@ -67,10 +67,11 @@ export async function backfillYouTube(d: { vault: Vault; ig: InstagramClient; yt
     result.planned.push(m);
   }
   if (d.only?.length) result.planned = result.planned.slice(0, 1);
+  const skippedCount = reels.length - result.planned.length - result.already;
   // Paced (Thomas, 2026-11-29: "post all the content ... without hitting its post limit"): at most max a run.
   const waiting = d.max && d.max > 0 && result.planned.length > d.max ? result.planned.length - d.max : 0;
   if (waiting) result.planned = result.planned.slice(0, d.max);
-  d.log(`${reels.length} Reels on Instagram; ${result.planned.length} to upload to YouTube, ${result.already} already there, ${reels.length - result.planned.length - result.already} skipped as asked.`);
+  d.log(`${reels.length} Reels on Instagram; ${result.planned.length + waiting} to upload to YouTube, ${result.already} already there, ${skippedCount} skipped as asked.`);
   for (const m of result.planned) d.log(`  ${m.timestamp.slice(0, 10)}  ${m.id}  ${m.permalink ?? ""}  "${titleFromCaption(m.caption).slice(0, 70)}"`);
   if (waiting) d.log(`At most ${d.max} this run; ${waiting} more wait for the next one.`);
   if (!d.go) return result;
