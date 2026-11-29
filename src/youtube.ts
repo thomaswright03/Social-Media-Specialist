@@ -28,6 +28,8 @@ export type YouTubeClient = {
   channel(): Promise<YouTubeChannel>;
   /** Uploads the video as a public Short (YouTube keeps it private until the API audit passes). */
   uploadShort(video: Uint8Array, meta: { title: string; description: string; tags: string[] }): Promise<YouTubeUpload>;
+  /** A read-only GET of a YouTube Data or Analytics API address, signed in as the channel (account-stats). */
+  read?(url: string): Promise<Record<string, unknown>>;
 };
 
 export class YouTubeError extends Error {
@@ -111,6 +113,13 @@ export function youtubeClient(creds: YouTubeCreds, opts: { fetchImpl?: Fetch } =
       if (!c) throw new YouTubeError("This Google account has no YouTube channel.", res.status);
       const num = (v?: string) => (v === undefined ? null : Number(v));
       return { id: c.id, title: c.snippet?.title ?? "", handle: c.snippet?.customUrl ?? null, subscribers: num(c.statistics?.subscriberCount), videos: num(c.statistics?.videoCount), views: num(c.statistics?.viewCount) };
+    },
+
+    async read(url) {
+      if (!url.startsWith(`${YT_API}/`) && !url.startsWith("https://youtubeanalytics.googleapis.com/")) throw new YouTubeError("Only YouTube API addresses can be read.", null);
+      const res = await f(url, { headers: { Authorization: `Bearer ${await token()}` } });
+      if (!res.ok) throw new YouTubeError(`YouTube refused the read: ${await errorText(res)}`, res.status);
+      return (await res.json()) as Record<string, unknown>;
     },
 
     async uploadShort(video, meta) {
