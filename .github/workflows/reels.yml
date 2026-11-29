@@ -40,6 +40,11 @@ on:
         description: With series, the episode to make (1 to 8); empty makes the next one not yet posted
         type: string
         default: ""
+      extra:
+        description: Extra satisfying physics Reels to make and post now, on top of the day's five (they don't count toward them)
+        type: choice
+        default: none
+        options: [none, "1", "2", "3", "4", "5"]
 
 # Its own group, so the hourly Hitta and posting runs in social.yml never wait on a Reel.
 concurrency:
@@ -59,7 +64,8 @@ jobs:
       fail-fast: false
       matrix:
         # A scheduled run makes the day's next one if today needs it; by hand, the one asked for or all three.
-        format: ${{ fromJSON(github.event_name == 'schedule' && '["next"]' || (inputs.format != 'all' && format('["{0}"]', inputs.format) || '["explainer","satisfying","ad"]')) }}
+        # "extra" (Thomas, 2026-11-29): that many satisfying Reels on top of the day's five, one after another.
+        format: ${{ fromJSON(github.event_name == 'schedule' && '["next"]' || (inputs.extra == '1' && '["extra-1"]') || (inputs.extra == '2' && '["extra-1","extra-2"]') || (inputs.extra == '3' && '["extra-1","extra-2","extra-3"]') || (inputs.extra == '4' && '["extra-1","extra-2","extra-3","extra-4"]') || (inputs.extra == '5' && '["extra-1","extra-2","extra-3","extra-4","extra-5"]') || (inputs.format != 'all' && format('["{0}"]', inputs.format) || '["explainer","satisfying","ad"]')) }}
     env:
       VAULT_DATABASE_URL: ${{ secrets.VAULT_DATABASE_URL }}
       VAULT_DATABASE_AUTH_TOKEN: ${{ secrets.VAULT_DATABASE_AUTH_TOKEN }}
@@ -84,7 +90,8 @@ jobs:
       REEL_PRODUCT: ${{ inputs.product }}
       REEL_EPISODE: ${{ inputs.episode }}
       # Scheduled runs post; a run by hand posts only when asked.
-      REEL_POST: ${{ (github.event_name == 'schedule' || inputs.post) && 'on' || 'off' }}
+      # Extras post too: posting them is what they're for.
+      REEL_POST: ${{ (github.event_name == 'schedule' || inputs.post || (inputs.extra != '' && inputs.extra != 'none')) && 'on' || 'off' }}
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
