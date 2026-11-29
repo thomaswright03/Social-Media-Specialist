@@ -13,7 +13,10 @@
 //   youtube-test    signs in to YouTube and reads the channel; uploads nothing
 //   youtube-backfill lists the Reels already on Instagram that aren't on YouTube yet; with "go" in the
 //                   subject box it uploads them as Shorts (Thomas asked, 2026-11-21); "skip: <ids or links>" leaves some out;
-//                   "test: <id or link>" uploads just that one, even while YOUTUBE_CROSSPOST is off (Thomas, 2026-11-27)
+//                   "test: <id or link>" uploads just that one, even while YOUTUBE_CROSSPOST is off (Thomas, 2026-11-27);
+//                   "max: N" uploads at most N this run, oldest first (Thomas, 2026-11-29, paced so it stays under YouTube's limit)
+//   page-repost     lists the Page's Reels older than 48 hours (or "before: <time>"); with "go" in the subject box it
+//                   posts each again once as a new Page Reel (Thomas asked, 2026-11-28)
 //   hitta-test      sends Hitta a low-urgency test report
 //   ideas           stage 2: picks the next Reel's format (80% entertainment, 20% ads) and keeps 3 ideas
 //                   (REEL_FORMAT or a format after the command picks one by hand)
@@ -44,6 +47,7 @@ import { askClaude, askClaudeReading, handleHittaRequests, libsqlQueryDb } from 
 import { crosspostOn, facebookPageClient } from "./facebook.ts";
 import { youtubeClient, youtubeCreds, youtubeOn } from "./youtube.ts";
 import { backfillYouTube } from "./youtube-backfill.ts";
+import { repostCutoff, repostPage } from "./page-repost.ts";
 import { DISCOVERY_USAGE_STOP, call, currentToken, instagramClient, type DiscoveryState } from "./instagram.ts";
 import { playwrightRenderer } from "./render.ts";
 import { socialAnswerer, VAULT_TABLES } from "./requests.ts";
@@ -383,7 +387,8 @@ async function main() {
       console.error("YouTube is still off: set the variable YOUTUBE_CROSSPOST to on first (README, \"YouTube Shorts\").");
       process.exit(2);
     }
-    const skip = (/skip:\s*(.*)$/i.exec(arg)?.[1] ?? "").split(/[\s,]+/).filter(Boolean);
+    const max = Number(/max:\s*(\d+)/i.exec(arg)?.[1] ?? 0);
+    const skip = (/skip:\s*(.*?)(?:\s+max:.*)?$/i.exec(arg)?.[1] ?? "").split(/[\s,]+/).filter(Boolean);
     const vault = connect();
     try {
       const token = await currentToken(vault, { log });
@@ -391,9 +396,32 @@ async function main() {
         console.error("INSTAGRAM_ACCESS_TOKEN isn't set.");
         process.exit(2);
       }
-      const r = await backfillYouTube({ vault, ig: instagramClient(token.token), yt: youtubeClient(creds), log, skip, go: /^go\b/i.test(arg) || Boolean(test), only: test ? [test] : undefined });
+      const r = await backfillYouTube({ vault, ig: instagramClient(token.token), yt: youtubeClient(creds), log, skip, go: /^go\b/i.test(arg) || Boolean(test), only: test ? [test] : undefined, max });
       if (/^go\b/i.test(arg) || test) log(`Uploaded ${r.uploaded.length}, refused ${r.failed.length}${r.stoppedForQuota ? ", the rest wait for YouTube's daily allowance (run it again tomorrow)" : ""}.`);
       else log('Nothing uploaded. Run again with "go" (and any "skip: ...") in the subject box to upload these.');
+      if (r.failed.length) process.exitCode = 1;
+    } finally {
+      vault.close();
+    }
+    return;
+  }
+
+  // Thomas, 2026-11-28: "Do a repost of all facebook posts that were posted more than 48 hours ago from this moment
+  // right now." Lists them unless the subject box says "go".
+  if (command === "page-repost") {
+    const arg = (process.argv[3] ?? "").trim();
+    const go = /^go\b/i.test(arg);
+    const vault = connect();
+    try {
+      const token = await currentToken(vault, { log });
+      const page = token ? facebookPageClient(token.token) : null;
+      if (!page) {
+        console.error("No Facebook Page token: INSTAGRAM_ACCESS_TOKEN must be a Facebook-login token that reaches the Page.");
+        process.exit(2);
+      }
+      const r = await repostPage({ vault, page, log, go, cutoff: repostCutoff(arg, new Date()) });
+      if (go) log(`Reposted ${r.reposted.length}, refused ${r.failed.length}.`);
+      else log('Nothing reposted. Run again with "go" (and "before: <time>" for a set cutoff) in the subject box to repost these.');
       if (r.failed.length) process.exitCode = 1;
     } finally {
       vault.close();
@@ -599,7 +627,7 @@ async function main() {
   }
 
   if (command !== "run") {
-    console.error(`Unknown command "${command}". Use requests, run, publish, reel-drafts, preview, diagnose, research, accounts-test, ideas, script, produce, reel, voice-test, instagram-test, page-audit, platforms, youtube-test, youtube-backfill or hitta-test.`);
+    console.error(`Unknown command "${command}". Use requests, run, publish, reel-drafts, preview, diagnose, research, accounts-test, ideas, script, produce, reel, voice-test, instagram-test, page-audit, platforms, youtube-test, youtube-backfill, page-repost or hitta-test.`);
     process.exit(2);
   }
 

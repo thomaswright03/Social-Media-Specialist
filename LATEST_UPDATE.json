@@ -1,11 +1,12 @@
 {
-  "date": "November 27, 2026",
-  "summary": "A one-Short YouTube test. Google's reply to our API audit request says public uploads may no longer need the audit, so the YouTube backfill can now upload a single named Reel as a test, even while YouTube cross-posting is still off.",
+  "date": "November 29, 2026",
+  "summary": "YouTube Shorts are on. Every new Reel now goes to youtube.com/@WrightAISolutions too, and the Reels already on Instagram are being uploaded there in small batches so the channel stays under YouTube's upload limit.",
   "frontend": [
-    "Nothing new on the Vault page. The test upload shows in History, with whether YouTube made it public."
+    "Each Short uploaded shows in History on the Vault page, with its YouTube link."
   ],
   "other": [
-    "youtube-backfill takes \"test: <Reel id or link>\" in the subject box: it uploads only that Reel, once, and logs whether YouTube says it is public or private.",
-    "Everything else about YouTube is unchanged: new Reels go there only once the variable YOUTUBE_CROSSPOST is on."
+    "youtube-backfill takes \"max: N\" to upload at most N Reels a run, oldest first, so the story parts go up in order.",
+    "If YouTube says the channel has hit its upload limit, the run stops and nothing is marked as tried, so those Reels go up in the next batch.",
+    "\"test: <Reel id or link>\" uploads one named Reel, which is how we found on November 27 that public uploads work without Google's audit."
   ]
 }

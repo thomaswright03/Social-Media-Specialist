@@ -108,6 +108,10 @@ export const seriesLook = (p: SeriesPick | null | undefined) => (seriesOf(p) ? b
 
 type Draft = { caption: string; shots: { line?: string; visual?: string; start?: number; onScreenText?: string }[]; story?: string; payoff?: string };
 
+/** A drawing's description without the words written in it: text in quotes, as on a note or a sign. */
+export const withoutQuotes = (visual: string) =>
+  visual.replace(/(^|[\s(\[:,])(['‘"“])[^'’"”\n]{1,120}['’"”](?=$|[\s.,;:!?)\]])/g, "$1");
+
 /** An episode's own checks, run with the story format's (stage 4, and stage 6 on the caption). */
 export function seriesChecks(p: SeriesPick, d: Draft): Check[] {
   const s = seriesOf(p);
@@ -119,7 +123,10 @@ export function seriesChecks(p: SeriesPick, d: Draft): Check[] {
   const lead = new RegExp(`\\b${s.lead.name}\\b`, "i");
   // The first 3 lines: the opening's hook often takes the first one or two short shots (test run 45282934098).
   const opening = lines.slice(0, 3).join(" ");
-  const withLead = visuals.filter((v) => lead.test(v));
+  // Her name written on something in the picture ("a note: 'SORRY, RUTH'") isn't a drawing of her (run 45672847178,
+  // where episode 1's own ending failed this check five times), so quoted text doesn't count.
+  const drawn = visuals.map(withoutQuotes);
+  const withLead = drawn.filter((v) => lead.test(v));
   // "Ruth's hand on the bell" or "Ruth's pen" doesn't show her face, so only a drawing of Ruth herself needs the glasses.
   const herself = new RegExp(`\\b${s.lead.name}\\b(?!['’]s)`, "i");
   const bare = withLead.filter((v) => herself.test(v) && !s.lead.marker.test(v)).length;

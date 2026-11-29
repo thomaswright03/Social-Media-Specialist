@@ -123,6 +123,24 @@ describe("past Instagram Reels onto YouTube", () => {
     expect(r.uploaded.map((u) => u.media.id)).toEqual(["3"]);
   });
 
+  it("uploads at most max a run, oldest first, and the rest go next time (Thomas, 2026-11-29)", async () => {
+    const vault = await memoryVault();
+    const yt = fakeYt();
+    const r = await backfillYouTube({ vault, ig: fakeIg(), yt: yt.client, log: () => {}, skip: [], go: true, max: 2, fetchImpl: cdn, now: NOW });
+    expect(r.uploaded.map((u) => u.media.id)).toEqual(["1", "2"]);
+    const next = await backfillYouTube({ vault, ig: fakeIg(), yt: yt.client, log: () => {}, skip: [], go: true, max: 2, fetchImpl: cdn, now: NOW });
+    expect(next.uploaded.map((u) => u.media.id)).toEqual(["3"]);
+  });
+
+  it("stops without marking anything when YouTube's per-channel upload limit is hit", async () => {
+    const vault = await memoryVault();
+    const limited = fakeYt(() => new YouTubeError("YouTube didn't start the upload: The user has exceeded the number of videos they may upload.", 400));
+    const r = await backfillYouTube({ vault, ig: fakeIg(), yt: limited.client, log: () => {}, skip: [], go: true, fetchImpl: cdn, now: NOW });
+    expect(r.stoppedForQuota).toBe(true);
+    expect(r.failed).toHaveLength(0);
+    expect(await vault.actions()).toHaveLength(0);
+  });
+
   it("records a refusal and never retries it, and stops without marking anything when the daily allowance runs out", async () => {
     const vault = await memoryVault();
     const refused = fakeYt((t) => (t === "Killer robots stalled" ? new YouTubeError("YouTube didn't take the video: bad file", 400) : null));

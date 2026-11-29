@@ -59,6 +59,26 @@ export function picturesVote(answers: string[], total: number): { ok: boolean; d
   return { ok, shots, detail: shots.length ? `doesn't match the voice: ${shots.join(", ")} (each flagged by 2+ of ${lines.length} viewers)` : `${lines.length - fine} of ${lines.length} viewers said pictures don't fit: ${lines.filter((l) => !l.ok).map((l) => l.detail).join("; ").slice(0, 200)}` };
 }
 
+/**
+ * The viewers' WHY lines: for each shot, what they said its picture is missing ("3: no sign shows the motel's name").
+ * The redraw is told these, so it fixes what the viewers missed instead of drawing the line again blind.
+ */
+export function picturesWhy(answers: string[], total: number): Map<number, string[]> {
+  const out = new Map<number, string[]>();
+  for (const a of answers) {
+    const m = a.match(/WHY:\s*([^\n]*)/i);
+    if (!m || /^\W*(nothing|none|fine)\b/i.test(m[1]!.trim())) continue;
+    for (const part of m[1]!.split(";")) {
+      const r = part.trim().match(/^(?:frame|shot)?[\s-]*0*(\d+)(?:\.jpg)?\s*[:\-–—)]\s*(.+)$/i);
+      if (!r) continue;
+      const n = Number(r[1]);
+      if (n < 1 || n > total) continue;
+      out.set(n, [...(out.get(n) ?? []), r[2]!.trim().slice(0, 200)]);
+    }
+  }
+  return out;
+}
+
 /** A judgement with a number for every rubric axis (voice may be left out of a Reel with no narrator). */
 export const hasScores = (j: ProductionJudgement | null) => Boolean(j?.ours) && PRODUCTION_AXES.filter((a) => a !== "voice").every((a) => typeof j!.ours![a] === "number");
 
@@ -479,7 +499,9 @@ export async function runProduce(d: {
     await d.vault.logAction({ kind: "stage", summary: `Stage 5, Production: redrawing shot${bad.length > 1 ? "s" : ""} ${bad.join(", ")}, whose pictures didn't show what the voice says.`, target: reel.subject }, now());
     if (motionPlanned) {
       // Graphics: new pieces for just those shots, from the motion kit.
-      const next = await replanShots(motionPlanned, bad, timed, d.ask, style, log);
+      const why = picturesWhy(views.map((v) => v.retold).filter(Boolean), t.length);
+      const said = bad.filter((n) => why.has(n)).map((n) => `shot ${n} ("${timed[n - 1]?.line ?? timed[n - 1]?.onScreenText ?? ""}"): ${why.get(n)!.join("; ")}`);
+      const next = await replanShots(motionPlanned, bad, timed, d.ask, style, log, said.length ? `Viewers of the finished video said these shots' pictures don't show what the voice says. What they said is missing: ${said.join(". ")}. Redo those shots so each shows its line plainly; keep every other shot exactly as it is.` : undefined);
       if (!next) break;
       motionPlanned = next;
       motions = t.map((_, i) => shotMotion(next, i));
@@ -488,7 +510,9 @@ export async function runProduce(d: {
     }
     for (const n of bad) {
       const said = timed[n - 1]!.line?.trim() || timed[n - 1]!.onScreenText?.trim() || "";
-      const scene = await drawScene(timed, n - 1, look, d.ask, cast, style, `A viewer watching the finished video said this shot's picture doesn't show what is said over it${said ? ` ("${said}")` : ""}. Draw it so the picture shows exactly that, plainly, at a glance.`);
+      const why = picturesWhy(views.map((v) => v.retold).filter(Boolean), t.length).get(n) ?? [];
+      const missing = why.length ? ` What they said it's missing: ${why.map((w) => `"${w}"`).join("; ")}.` : "";
+      const scene = await drawScene(timed, n - 1, look, d.ask, cast, style, `A viewer watching the finished video said this shot's picture doesn't show what is said over it${said ? ` ("${said}")` : ""}.${missing} Draw it so the picture shows exactly that, plainly, at a glance.`);
       if (scene.svg) svgs[n - 1] = scene.svg;
     }
     await writeSvgs(join(d.outDir, "scenes"), svgs.filter(Boolean));

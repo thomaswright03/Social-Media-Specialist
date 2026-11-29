@@ -39,11 +39,12 @@ export function skipped(m: Media, skip: string[]): boolean {
 /** The Reels on the account, oldest first. */
 export const reelsOf = (media: Media[]) => media.filter((m) => m.mediaType === "VIDEO" && (m.productType ?? "REELS") === "REELS").sort((a, b) => a.timestamp.localeCompare(b.timestamp));
 
-const QUOTA = /quota/i;
+/** YouTube's daily allowance or its per-channel upload limit: nothing went up, so the rest wait for a later run. */
+export const UPLOAD_LIMIT = /quota|uploadLimitExceeded|exceeded the number of videos|rateLimitExceeded|too many/i;
 
 export type BackfillResult = { planned: Media[]; uploaded: { media: Media; url: string }[]; failed: { media: Media; error: string }[]; already: number; stoppedForQuota: boolean };
 
-export async function backfillYouTube(d: { vault: Vault; ig: InstagramClient; yt: YouTubeClient; log: (m: string) => void; skip: string[]; go: boolean; only?: string[]; fetchImpl?: Fetch; now?: Date }): Promise<BackfillResult> {
+export async function backfillYouTube(d: { vault: Vault; ig: InstagramClient; yt: YouTubeClient; log: (m: string) => void; skip: string[]; go: boolean; only?: string[]; max?: number; fetchImpl?: Fetch; now?: Date }): Promise<BackfillResult> {
   if (!d.ig.listMedia) throw new Error("This Instagram client can't list the account's posts.");
   const f = d.fetchImpl ?? fetch;
   const reels = reelsOf(await d.ig.listMedia(500));
@@ -66,8 +67,12 @@ export async function backfillYouTube(d: { vault: Vault; ig: InstagramClient; yt
     result.planned.push(m);
   }
   if (d.only?.length) result.planned = result.planned.slice(0, 1);
+  // Paced (Thomas, 2026-11-29: "post all the content ... without hitting its post limit"): at most max a run.
+  const waiting = d.max && d.max > 0 && result.planned.length > d.max ? result.planned.length - d.max : 0;
+  if (waiting) result.planned = result.planned.slice(0, d.max);
   d.log(`${reels.length} Reels on Instagram; ${result.planned.length} to upload to YouTube, ${result.already} already there, ${reels.length - result.planned.length - result.already} skipped as asked.`);
   for (const m of result.planned) d.log(`  ${m.timestamp.slice(0, 10)}  ${m.id}  ${m.permalink ?? ""}  "${titleFromCaption(m.caption).slice(0, 70)}"`);
+  if (waiting) d.log(`At most ${d.max} this run; ${waiting} more wait for the next one.`);
   if (!d.go) return result;
   // The Vault's Pause stops this too (security check, 2026-11-21).
   if ((await d.vault.settings()).paused) {
@@ -92,7 +97,7 @@ export async function backfillYouTube(d: { vault: Vault; ig: InstagramClient; yt
     } catch (err) {
       const error = err instanceof Error ? err.message : String(err);
       // Out of YouTube's daily allowance: nothing went up, so the rest wait for the next run.
-      if (err instanceof YouTubeError && QUOTA.test(error)) {
+      if (err instanceof YouTubeError && UPLOAD_LIMIT.test(error)) {
         result.stoppedForQuota = true;
         d.log(`YouTube's daily upload allowance is used up; ${result.planned.length - result.uploaded.length - result.failed.length} Reels wait for the next run.`);
         break;

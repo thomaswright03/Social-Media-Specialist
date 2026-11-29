@@ -24,11 +24,15 @@ export type FacebookPageClient = {
   publishReelFile?(video: Uint8Array, description: string): Promise<{ videoId: string; permalink: string | null }>;
   comments(objectId: string): Promise<PageComment[]>;
   reply(objectId: string, message: string): Promise<{ id: string }>;
+  /** The Page's Reels with a link to each video file, newest first (for page-repost). */
+  reelFiles?(max?: number): Promise<PageReelFile[]>;
   /** Everything an audit of the Page looks at, read only (Thomas, 2026-11-21: "do an audit of the facebook page"). */
   audit?(): Promise<PageAudit>;
   /** How the Page is doing over the last 28 days, read only, for the Vault page's Facebook section. */
   performance?(days?: number): Promise<PagePerformance>;
 };
+
+export type PageReelFile = { id: string; description: string | null; createdAt: string; permalink: string | null; source: string | null };
 
 export type PagePerformance = {
   info: PageInfo;
@@ -130,6 +134,29 @@ export function facebookPageClient(token: string, opts: { fetchImpl?: Fetch; pag
             reactions: total(m.reactions),
             comments: total(m.comments),
             shares: n((m.shares as { count?: unknown } | undefined)?.count),
+          });
+        }
+        const paging = (r.paging as { cursors?: { after?: string }; next?: string } | undefined) ?? {};
+        if (!paging.next || !paging.cursors?.after) break;
+        after = paging.cursors.after;
+      }
+      return out.slice(0, max);
+    },
+
+    async reelFiles(max = 200) {
+      const page = await id();
+      const out: PageReelFile[] = [];
+      let after: string | null = null;
+      while (out.length < max) {
+        const r = await get(`${page}/video_reels`, { fields: "id,description,created_time,permalink_url,source", limit: "50", ...(after ? { after } : {}) });
+        for (const v of (r.data as Record<string, unknown>[] | undefined) ?? []) {
+          const link = typeof v.permalink_url === "string" ? v.permalink_url : null;
+          out.push({
+            id: String(v.id),
+            description: typeof v.description === "string" ? v.description : null,
+            createdAt: String(v.created_time ?? ""),
+            permalink: link && link.startsWith("/") ? `https://www.facebook.com${link}` : link,
+            source: typeof v.source === "string" ? v.source : null,
           });
         }
         const paging = (r.paging as { cursors?: { after?: string }; next?: string } | undefined) ?? {};

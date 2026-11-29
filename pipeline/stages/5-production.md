@@ -448,4 +448,5 @@ Look at every image. You have watched it once, as a stranger. Go only by what th
 In two plain sentences, tell a friend what happened and who it was about.
 Then, on a new line, write CONFUSED: and what didn't make sense, or CONFUSED: nothing.
 Then, on a new line, write PICTURES: and the number of each frame where the picture doesn't show what the voice is saying, or PICTURES: fine.
+Then, on a new line, write WHY: and, for each frame you named, its number, a colon and what the voice says that the picture doesn't show, separated by semicolons (for example WHY: 3: the voice names the motel but no sign shows its name), or WHY: nothing.
 <!-- /follow -->
