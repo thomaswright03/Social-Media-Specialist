@@ -382,15 +382,16 @@ describe("the daily Reel", () => {
 });
 
 describe("five posts a day", () => {
-  it("mixes five formats with no format twice in a row and one ad", () => {
+  it("mixes five with no format twice in a row, no ad, and the ad's old slot a satisfying Reel (Thomas, 2026-11-29)", () => {
     expect(DAILY_MIX).toHaveLength(5);
     const f = [...DAILY_MIX];
-    expect(f.filter((x) => x === "ad")).toHaveLength(1);
-    expect(f.every((x, i) => x !== f[(i + 1) % f.length])).toBe(true);
+    expect(f).not.toContain("ad");
+    expect(f.filter((x) => x === "satisfying")).toHaveLength(3);
+    expect(f.every((x, i) => i === f.length - 1 || x !== f[i + 1])).toBe(true);
   });
 
-  it("makes the next format in turn, so a failed one is followed by a different one", () => {
-    expect([0, 1, 2, 3, 4, 5].map(nextFormat)).toEqual(["explainer", "satisfying", "ad", "explainer", "satisfying", "explainer"]);
+  it("makes the next format in turn (tries 4 to 6 are usually the live series)", () => {
+    expect([0, 1, 2, 3, 4, 5].map(nextFormat)).toEqual(["satisfying", "explainer", "satisfying", "explainer", "satisfying", "satisfying"]);
   });
 });
 

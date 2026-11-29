@@ -26,7 +26,7 @@ was in Development mode, posted again on the Page only, only when run with "go",
 Exception, the pipeline's own Reels (Thomas, 2026-11-21: "I want the AI to post 5 times a day with variety of
 content. It can start doing so without my approval. I am lifting that gate."; before that, since 2026-11-10, they
 went out only as Trial Reels). `reels.yml` runs every hour from 6 AM to 9 PM Arizona and makes the day's next Reel (`DAILY_MIX` in `src/pipeline/reel.ts`, mixed
-formats, one ad) until today has five posts on Instagram (Thomas, 2026-11-23: "making content and posting it starting at 6am
+formats; no daily ad since 2026-11-29, when Thomas swapped it for another satisfying physics Reel) until today has five posts on Instagram (Thomas, 2026-11-23: "making content and posting it starting at 6am
 everyday until there's 5 posts a day"; `decideRun`/`countToday` in `src/schedule.ts`, at most `MAX_TRIES` Reels started a day).
 Each goes out on its own as a normal Reel, then to the Facebook Page (and YouTube once it's
 on), only when `mayAutoPost` in `src/pipeline/gates.ts` says yes: every stage-6 check passed and the specialist

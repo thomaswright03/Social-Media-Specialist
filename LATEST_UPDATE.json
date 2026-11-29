@@ -1,12 +1,12 @@
 {
   "date": "November 29, 2026",
-  "summary": "YouTube Shorts are on. Every new Reel now goes to youtube.com/@WrightAISolutions too, and the Reels already on Instagram are being uploaded there in small batches so the channel stays under YouTube's upload limit.",
+  "summary": "No more daily ad. The ad's slot in the five-a-day mix is now another satisfying physics Reel like the balls-and-rings ones, which get the most views. YouTube Shorts are also on: new Reels go there too, and the older Reels are being uploaded in small batches so the channel stays under YouTube's upload limit.",
   "frontend": [
-    "Each Short uploaded shows in History on the Vault page, with its YouTube link."
+    "Nothing new on the Vault page. History shows each Short uploaded to YouTube, with its link."
   ],
   "other": [
-    "youtube-backfill takes \"max: N\" to upload at most N Reels a run, oldest first, so the story parts go up in order.",
-    "If YouTube says the channel has hit its upload limit, the run stops and nothing is marked as tried, so those Reels go up in the next batch.",
+    "The day's order is now satisfying, explainer, satisfying, explainer, then the Night Desk episode in the fifth slot (a satisfying Reel when no series is live). An ad can still be made on demand.",
+    "youtube-backfill takes \"max: N\" to upload at most N Reels a run, oldest first, so the story parts go up in order. If YouTube says the channel hit its upload limit, the run stops and nothing is marked as tried.",
     "\"test: <Reel id or link>\" uploads one named Reel, which is how we found on November 27 that public uploads work without Google's audit."
   ]
 }
