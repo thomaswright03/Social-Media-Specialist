@@ -47,8 +47,9 @@ on:
         options: [none, "1", "2", "3", "4", "5"]
 
 # Its own group, so the hourly Hitta and posting runs in social.yml never wait on a Reel.
+# Extras get their own group: in "reels" a waiting run is replaced by the next hourly one, which would drop them.
 concurrency:
-  group: reels
+  group: ${{ (github.event_name == 'workflow_dispatch' && inputs.extra != 'none' && inputs.extra != '') && 'reels-extra' || 'reels' }}
   cancel-in-progress: false
 
 permissions:
