@@ -29,12 +29,16 @@ export const DAILY_FORMATS = ["explainer", "satisfying", "ad"] as const satisfie
 
 /**
  * The day's mix (Thomas, 2026-11-21: five a day "with variety of content"), so
- * no two in a row are the same and one in five is an ad (the 80/20 mix in
- * formats.ts). From 6 AM each hourly run makes the next one in turn until the
- * day has five posts (src/schedule.ts); a Reel that fails a check is followed
- * by the next format, so one stubborn format can't hold up the day.
+ * no two in a row are the same. No daily ad since 2026-11-29 (Thomas: "Let's
+ * remove the daily requirement for an ad and replace it with one of those videos
+ * that is doing really well that kind of content like the balls"): the ad's slot
+ * is a satisfying physics Reel, the format getting the most views. An ad can
+ * still be made on demand (social.yml, format "ad"). From 6 AM each hourly run
+ * makes the next one in turn until the day has five posts (src/schedule.ts); a
+ * Reel that fails a check is followed by the next format, so one stubborn format
+ * can't hold up the day. The fifth slot is the live series' episode (SERIES_SLOT).
  */
-export const DAILY_MIX = ["explainer", "satisfying", "ad", "explainer", "satisfying"] as const satisfies readonly Format[];
+export const DAILY_MIX = ["satisfying", "explainer", "satisfying", "explainer", "satisfying"] as const satisfies readonly Format[];
 
 /** The format of the day's next Reel, after `tries` started today. */
 export const nextFormat = (tries: number): Format => DAILY_MIX[tries % DAILY_MIX.length]!;

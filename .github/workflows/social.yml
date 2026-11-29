@@ -36,7 +36,7 @@ on:
         type: string
         required: false
       subject:
-        description: 'For script and produce, the subject of a Reel to make again (as the Vault shows it); empty takes the next one waiting. For youtube-backfill, "go" uploads (empty only lists), and "skip: id1, id2" leaves Reels out. For page-repost, "go" reposts (empty only lists), "before: <time>" sets the cutoff'
+        description: 'For script and produce, the subject of a Reel to make again (as the Vault shows it); empty takes the next one waiting. For youtube-backfill, "go" uploads (empty only lists), "skip: id1, id2" leaves Reels out, "test: id" uploads just that one even while YOUTUBE_CROSSPOST is off, and "max: N" caps one run. For page-repost, "go" reposts (empty only lists), "before: <time>" sets the cutoff'
         type: string
         required: false
 

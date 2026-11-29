@@ -87,6 +87,20 @@ describe("past Instagram Reels onto YouTube", () => {
     expect(yt.calls).toHaveLength(2);
   });
 
+  it("a test uploads only the one Reel named, once (Thomas, 2026-11-27)", async () => {
+    const vault = await memoryVault();
+    const yt = fakeYt();
+    const r = await backfillYouTube({ vault, ig: fakeIg(), yt: yt.client, log: () => {}, skip: [], go: true, only: ["CODE3"], fetchImpl: cdn, now: NOW });
+    expect(r.uploaded.map((u) => u.media.id)).toEqual(["3"]);
+    expect(yt.calls).toHaveLength(1);
+    const logged = await vault.actions();
+    expect(logged.map((a) => a.target)).toEqual([igTarget("3")]);
+    expect(logged[0]!.summary).toMatch(/one-Short test/);
+    const again = await backfillYouTube({ vault, ig: fakeIg(), yt: yt.client, log: () => {}, skip: [], go: true, only: ["CODE3"], fetchImpl: cdn, now: NOW });
+    expect(again.planned).toHaveLength(0);
+    expect(yt.calls).toHaveLength(1);
+  });
+
   it("uploads nothing while the specialist is paused (security check, 2026-11-21)", async () => {
     const vault = await memoryVault();
     await vault.saveSettings({ paused: true });
@@ -107,6 +121,24 @@ describe("past Instagram Reels onto YouTube", () => {
     const yt = fakeYt();
     const r = await backfillYouTube({ vault, ig: fakeIg(), yt: yt.client, log: () => {}, skip: ["CODE1"], go: true, fetchImpl: cdn, now: NOW });
     expect(r.uploaded.map((u) => u.media.id)).toEqual(["3"]);
+  });
+
+  it("uploads at most max a run, oldest first, and the rest go next time (Thomas, 2026-11-29)", async () => {
+    const vault = await memoryVault();
+    const yt = fakeYt();
+    const r = await backfillYouTube({ vault, ig: fakeIg(), yt: yt.client, log: () => {}, skip: [], go: true, max: 2, fetchImpl: cdn, now: NOW });
+    expect(r.uploaded.map((u) => u.media.id)).toEqual(["1", "2"]);
+    const next = await backfillYouTube({ vault, ig: fakeIg(), yt: yt.client, log: () => {}, skip: [], go: true, max: 2, fetchImpl: cdn, now: NOW });
+    expect(next.uploaded.map((u) => u.media.id)).toEqual(["3"]);
+  });
+
+  it("stops without marking anything when YouTube's per-channel upload limit is hit", async () => {
+    const vault = await memoryVault();
+    const limited = fakeYt(() => new YouTubeError("YouTube didn't start the upload: The user has exceeded the number of videos they may upload.", 400));
+    const r = await backfillYouTube({ vault, ig: fakeIg(), yt: limited.client, log: () => {}, skip: [], go: true, fetchImpl: cdn, now: NOW });
+    expect(r.stoppedForQuota).toBe(true);
+    expect(r.failed).toHaveLength(0);
+    expect(await vault.actions()).toHaveLength(0);
   });
 
   it("records a refusal and never retries it, and stops without marking anything when the daily allowance runs out", async () => {

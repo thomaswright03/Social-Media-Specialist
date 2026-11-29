@@ -12,11 +12,13 @@ Instagram refuses a post before the publish step (`notPosted` in `src/instagram.
 starts over with a fresh container (`FRESH_RETRY_MS`), and an approved post goes back in the queue for up to
 `AUTO_TRIES` runs (`publishDue`) before it waits for Try again. Never retry once the publish step was called, never
 for a refused token, and never on the Page or YouTube. YouTube Shorts (Thomas, 2026-11-21) follow the Page's rule: only
-an approved Reel goes there, from `publishDue`, once, and a refusal is logged and never retried. YouTube stays off
-until the variable `YOUTUBE_CROSSPOST` is `on`: Thomas chose to wait for Google's API audit (2026-11-21), then
-turn it on and run the backfill.
+an approved Reel goes there, from `publishDue`, once, and a refusal is logged and never retried. YouTube is off
+unless the variable `YOUTUBE_CROSSPOST` is `on`. Thomas turned it on (2026-11-29) after a test upload on 2026-11-27 came
+out public without Google's API audit.
 The one other way in is `youtube-backfill` (Thomas, 2026-11-21: "all the reels that the ai has posted ... need to
-be uploaded and posted as youtube shorts"): Reels already public on Instagram, only when run with "go", each once. Keep the tests for this passing.
+be uploaded and posted as youtube shorts"): Reels already public on Instagram, only when run with "go", each once, at most "max: N" a run (Thomas, 2026-11-29: "without hitting its post limit"); an upload-limit refusal leaves the rest for the next run. Keep the tests for this passing.
+"test: <id>" uploads just that one Reel even while YouTube is off (Thomas, 2026-11-27, chose "Test one Short now"
+after Google's reply said public uploads may not need the audit any more).
 The other is `page-repost` (Thomas, 2026-11-28: "Do a repost of all facebook posts that were posted more than 48 hours
 ago from this moment right now."): the Page's own Reels from before the cutoff, which stayed hidden while the Meta app
 was in Development mode, posted again on the Page only, only when run with "go", each once (`src/page-repost.ts`).
@@ -24,7 +26,7 @@ was in Development mode, posted again on the Page only, only when run with "go",
 Exception, the pipeline's own Reels (Thomas, 2026-11-21: "I want the AI to post 5 times a day with variety of
 content. It can start doing so without my approval. I am lifting that gate."; before that, since 2026-11-10, they
 went out only as Trial Reels). `reels.yml` runs every hour from 6 AM to 9 PM Arizona and makes the day's next Reel (`DAILY_MIX` in `src/pipeline/reel.ts`, mixed
-formats, one ad) until today has five posts on Instagram (Thomas, 2026-11-23: "making content and posting it starting at 6am
+formats; no daily ad since 2026-11-29, when Thomas swapped it for another satisfying physics Reel) until today has five posts on Instagram (Thomas, 2026-11-23: "making content and posting it starting at 6am
 everyday until there's 5 posts a day"; `decideRun`/`countToday` in `src/schedule.ts`, at most `MAX_TRIES` Reels started a day).
 Each goes out on its own as a normal Reel, then to the Facebook Page (and YouTube once it's
 on), only when `mayAutoPost` in `src/pipeline/gates.ts` says yes: every stage-6 check passed and the specialist

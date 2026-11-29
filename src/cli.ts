@@ -12,7 +12,9 @@
 //   page-audit      reads the Facebook Page's profile, posts, Reels and insights for an audit; changes nothing
 //   youtube-test    signs in to YouTube and reads the channel; uploads nothing
 //   youtube-backfill lists the Reels already on Instagram that aren't on YouTube yet; with "go" in the
-//                   subject box it uploads them as Shorts (Thomas asked, 2026-11-21); "skip: <ids or links>" leaves some out
+//                   subject box it uploads them as Shorts (Thomas asked, 2026-11-21); "skip: <ids or links>" leaves some out;
+//                   "test: <id or link>" uploads just that one, even while YOUTUBE_CROSSPOST is off (Thomas, 2026-11-27);
+//                   "max: N" uploads at most N this run, oldest first (Thomas, 2026-11-29, paced so it stays under YouTube's limit)
 //   page-repost     lists the Page's Reels older than 48 hours (or "before: <time>"); with "go" in the subject box it
 //                   posts each again once as a new Page Reel (Thomas asked, 2026-11-28)
 //   hitta-test      sends Hitta a low-urgency test report
@@ -380,11 +382,13 @@ async function main() {
       process.exit(2);
     }
     const arg = (process.argv[3] ?? "").trim();
+    const test = (/^test:\s*(\S+)/i.exec(arg)?.[1] ?? "").replace(/,$/, "");
     if (/^go\b/i.test(arg) && !youtubeOn()) {
       console.error("YouTube is still off: set the variable YOUTUBE_CROSSPOST to on first (README, \"YouTube Shorts\").");
       process.exit(2);
     }
-    const skip = (/skip:\s*(.*)$/i.exec(arg)?.[1] ?? "").split(/[\s,]+/).filter(Boolean);
+    const max = Number(/max:\s*(\d+)/i.exec(arg)?.[1] ?? 0);
+    const skip = (/skip:\s*(.*?)(?:\s+max:.*)?$/i.exec(arg)?.[1] ?? "").split(/[\s,]+/).filter(Boolean);
     const vault = connect();
     try {
       const token = await currentToken(vault, { log });
@@ -392,8 +396,8 @@ async function main() {
         console.error("INSTAGRAM_ACCESS_TOKEN isn't set.");
         process.exit(2);
       }
-      const r = await backfillYouTube({ vault, ig: instagramClient(token.token), yt: youtubeClient(creds), log, skip, go: /^go\b/i.test(arg) });
-      if (/^go\b/i.test(arg)) log(`Uploaded ${r.uploaded.length}, refused ${r.failed.length}${r.stoppedForQuota ? ", the rest wait for YouTube's daily allowance (run it again tomorrow)" : ""}.`);
+      const r = await backfillYouTube({ vault, ig: instagramClient(token.token), yt: youtubeClient(creds), log, skip, go: /^go\b/i.test(arg) || Boolean(test), only: test ? [test] : undefined, max });
+      if (/^go\b/i.test(arg) || test) log(`Uploaded ${r.uploaded.length}, refused ${r.failed.length}${r.stoppedForQuota ? ", the rest wait for YouTube's daily allowance (run it again tomorrow)" : ""}.`);
       else log('Nothing uploaded. Run again with "go" (and any "skip: ...") in the subject box to upload these.');
       if (r.failed.length) process.exitCode = 1;
     } finally {

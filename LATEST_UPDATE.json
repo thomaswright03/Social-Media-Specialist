@@ -1,11 +1,12 @@
 {
-  "date": "November 28, 2026",
-  "summary": "The Night Desk's episode 1 failed all 12 of its daily tries from November 25 to 28, so no part has posted. Two fixes: a check was mistaking the note \"SORRY, RUTH\" at the end of the story for a drawing of Ruth without her glasses, and when viewers say a picture doesn't match the voice, the redraw is now told what they said is missing.",
+  "date": "November 29, 2026",
+  "summary": "No more daily ad. The ad's slot in the five-a-day mix is now another satisfying physics Reel like the balls-and-rings ones, which get the most views. YouTube Shorts are also on: new Reels go there too, and the older Reels are being uploaded in small batches so the channel stays under YouTube's upload limit.",
   "frontend": [
-    "Nothing new on the Vault page."
+    "Nothing new on the Vault page. History shows each Short uploaded to YouTube, with its link."
   ],
   "other": [
-    "Stage 4's series check (Ruth always in her round glasses) now ignores words written inside a picture, like a note or sign in quotes. Ruth herself still needs her glasses in every drawing she's in.",
-    "Stage 5's cold viewers now add a WHY line saying what each flagged picture is missing. The redraw (drawn stories) and re-plan (motion-kit Reels) get those reasons. The gate is unchanged: 2 of 3 viewers flagging a shot still fails it."
+    "The day's order is now satisfying, explainer, satisfying, explainer, then the Night Desk episode in the fifth slot (a satisfying Reel when no series is live). An ad can still be made on demand.",
+    "youtube-backfill takes \"max: N\" to upload at most N Reels a run, oldest first, so the story parts go up in order. If YouTube says the channel hit its upload limit, the run stops and nothing is marked as tried.",
+    "\"test: <Reel id or link>\" uploads one named Reel, which is how we found on November 27 that public uploads work without Google's audit."
   ]
 }
