@@ -1,11 +1,10 @@
 {
-  "date": "November 28, 2026",
-  "summary": "The Night Desk's episode 1 failed all 12 of its daily tries from November 25 to 28, so no part has posted. Two fixes: a check was mistaking the note \"SORRY, RUTH\" at the end of the story for a drawing of Ruth without her glasses, and when viewers say a picture doesn't match the voice, the redraw is now told what they said is missing.",
+  "date": "November 29, 2026",
+  "summary": "A new read-only command, account-stats, prints how Instagram, the Facebook Page and YouTube are doing: followers, views over 7 and 28 days, posts, and the best and worst recent posts. It posts and changes nothing.",
   "frontend": [
     "Nothing new on the Vault page."
   ],
   "other": [
-    "Stage 4's series check (Ruth always in her round glasses) now ignores words written inside a picture, like a note or sign in quotes. Ruth herself still needs her glasses in every drawing she's in.",
-    "Stage 5's cold viewers now add a WHY line saying what each flagged picture is missing. The redraw (drawn stories) and re-plan (motion-kit Reels) get those reasons. The gate is unchanged: 2 of 3 viewers flagging a shot still fails it."
+    "account-stats (Actions, Social Media Specialist, command account-stats) prints each platform's numbers to the run log. YouTube's 7, 28 and 90-day views and watch time need the YouTube Analytics API turned on in Google Cloud; until then it says so."
   ]
 }

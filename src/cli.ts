@@ -65,6 +65,7 @@ import { runProduce } from "./pipeline/produce.ts";
 import { ENTERTAINMENT, isFormat, type Format } from "./pipeline/formats.ts";
 import { syncLatestUpdate } from "./latest-update.ts";
 import { refreshPlatforms } from "./platforms.ts";
+import { instagramStats, pageStats, youtubeStats } from "./account-stats.ts";
 import { Vault } from "./vault.ts";
 import { soundEffect, speak } from "./voice.ts";
 
@@ -430,6 +431,26 @@ async function main() {
     const vault = connect();
     try {
       await updatePlatforms(vault, true);
+    } finally {
+      vault.close();
+    }
+    return;
+  }
+
+  // Thomas, 2026-11-29: "how each account is doing". Reads only; prints each platform's numbers.
+  if (command === "account-stats") {
+    const vault = connect();
+    try {
+      const token = await currentToken(vault, { log }).catch(() => null);
+      const page = token ? facebookPageClient(token.token) : null;
+      const creds = youtubeCreds();
+      const out = {
+        checkedAt: new Date().toISOString(),
+        instagram: token ? await instagramStats(instagramClient(token.token), token.token).catch((err) => ({ error: String(err) })) : { error: "no Instagram token" },
+        facebook: page ? await pageStats(page).catch((err) => ({ error: String(err) })) : { error: "no Facebook-login token" },
+        youtube: creds ? await youtubeStats(youtubeClient(creds)).catch((err) => ({ error: String(err) })) : { error: "YouTube secrets not set" },
+      };
+      console.log(`ACCOUNT STATS\n${JSON.stringify(out, null, 1)}`);
     } finally {
       vault.close();
     }
