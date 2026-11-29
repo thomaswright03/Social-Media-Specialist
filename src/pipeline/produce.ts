@@ -87,6 +87,13 @@ export const hasScores = (j: ProductionJudgement | null) => Boolean(j?.ours) && 
  * Two: fresh viewers of the redrawn video can flag a different shot (test run 44859311055: shot 1, then 12).
  */
 export const REDRAW_ROUNDS = 2;
+/**
+ * A series episode has 27 to 31 shots, so fresh viewers nearly always flag one more after a redraw: on 2026-11-29
+ * both Night Desk tries passed every other check (3 of 3 viewers got the story) and failed on one shot after two
+ * rounds. Four rounds give it room; the gate itself is the same.
+ */
+export const SERIES_REDRAW_ROUNDS = 4;
+export const redrawRounds = (series: SeriesPick | null | undefined) => (series ? SERIES_REDRAW_ROUNDS : REDRAW_ROUNDS);
 
 /** The shot numbers in a PICTURES detail ("doesn't match the voice: 02, 05" or "shot-02.jpg"), within 1..total. */
 export function mismatchedShots(detail: string | undefined, total: number): number[] {
@@ -387,7 +394,7 @@ export async function runProduce(d: {
 
   // Render, judge, and if a viewer says some drawn pictures don't show what the
   // voice says (and nothing else failed), redraw just those shots and judge the
-  // new video again with fresh viewers, REDRAW_ROUNDS times at most.
+  // new video again with fresh viewers, redrawRounds() times at most (more for a series episode).
   const video = join(d.outDir, "reel.mp4");
   let boxes: TextBox[] = [];
   let facts!: MediaFacts;
@@ -494,7 +501,7 @@ export async function runProduce(d: {
     const failing = r.gate.checks.filter((c) => !c.passed).map((c) => c.name);
     const bad = pictures.shots;
     const onlyPictures = failing.every((n) => n === "Every picture shows what the voice says" || n === "Cold viewers of the frames and voice get the story (2 of 3)");
-    if (r.gate.passed || !redrawable || round >= REDRAW_ROUNDS || !bad.length || !onlyPictures) break;
+    if (r.gate.passed || !redrawable || round >= redrawRounds(reel.series) || !bad.length || !onlyPictures) break;
     log(`Redrawing shot${bad.length > 1 ? "s" : ""} ${bad.join(", ")}: a viewer said ${bad.length > 1 ? "their pictures don't" : "its picture doesn't"} show what the voice says.`);
     await d.vault.logAction({ kind: "stage", summary: `Stage 5, Production: redrawing shot${bad.length > 1 ? "s" : ""} ${bad.join(", ")}, whose pictures didn't show what the voice says.`, target: reel.subject }, now());
     if (motionPlanned) {

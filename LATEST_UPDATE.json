@@ -1,12 +1,11 @@
 {
   "date": "November 29, 2026",
-  "summary": "Five extra physics Reels today, on top of the usual five. The extras don't count toward the day's five, so the normal Reels keep going too. No more daily ad either: its slot is now another satisfying physics Reel, the kind getting the most views.",
+  "summary": "The Night Desk's episode 1 now gets past the script stage and all 3 cold viewers follow the story, but today's tries still failed on one shot each after two redraws. Series episodes now get four redraw rounds instead of two; the check itself is just as strict.",
   "frontend": [
-    "History marks each extra as \"Extra Reel on top of the day's five\", posted or not. The Today card still counts only the regular five."
+    "Nothing new on the Vault page."
   ],
   "other": [
-    "reels.yml has a new \"extra\" choice (1 to 5): that many satisfying Reels, made one after another, each posted only if it passes every check.",
-    "The day's order is now satisfying, explainer, satisfying, explainer, then the Night Desk episode. An ad can still be made on demand.",
-    "YouTube: older Reels are being uploaded in batches of 8 (youtube-backfill \"max: N\"), stopping cleanly if YouTube's upload limit is hit."
+    "SERIES_REDRAW_ROUNDS = 4 for series episodes (27 to 31 shots); other Reels keep 2 (src/pipeline/produce.ts). A shot still fails when 2 of 3 viewers flag it.",
+    "reels.yml's time limit is 80 minutes instead of 60, so four rounds can finish."
   ]
 }

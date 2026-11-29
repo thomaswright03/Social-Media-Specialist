@@ -58,7 +58,7 @@ permissions:
 jobs:
   reel:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 80  # a series episode can take four redraw rounds (about 7 min each)
     strategy:
       # One at a time: they share the Claude limits.
       max-parallel: 1
