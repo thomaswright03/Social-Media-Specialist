@@ -45,6 +45,11 @@ on:
         type: choice
         default: none
         options: [none, "1", "2", "3", "4", "5"]
+      scene:
+        description: With extra, keep every extra Reel to this physics scene (any lets each pick)
+        type: choice
+        default: any
+        options: [any, escape-rings, growing-ball, multiply, race]
 
 # Its own group, so the hourly Hitta and posting runs in social.yml never wait on a Reel.
 # Extras get their own group: in "reels" a waiting run is replaced by the next hourly one, which would drop them.
@@ -90,6 +95,7 @@ jobs:
       REEL_FORMAT: ${{ matrix.format }}
       REEL_PRODUCT: ${{ inputs.product }}
       REEL_EPISODE: ${{ inputs.episode }}
+      REEL_SCENE: ${{ inputs.scene != 'any' && inputs.scene || '' }}
       # Scheduled runs post; a run by hand posts only when asked.
       # Extras post too: posting them is what they're for.
       REEL_POST: ${{ (github.event_name == 'schedule' || inputs.post || (inputs.extra != '' && inputs.extra != 'none')) && 'on' || 'off' }}

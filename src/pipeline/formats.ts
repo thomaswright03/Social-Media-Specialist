@@ -39,7 +39,19 @@ export const EXPLAINER_SHOTS = [14, 20] as const;
 
 export type Made = { format: Format; productId?: string | null; at: string };
 /** `series`: a story that is one episode of a series (src/pipeline/series.ts). */
-export type Choice = { format: Format; product: Product | null; series?: SeriesPick | null };
+export type Choice = { format: Format; product: Product | null; series?: SeriesPick | null; scene?: string | null };
+
+/**
+ * A physics scene asked for by hand (Thomas, 2026-11-30, on the "3 RINGS LEFT"
+ * Reel: "Post 3 more reels with this theme today"). Every pitch, the script and
+ * the physics plan keep to it; code checks the plan.
+ */
+export const SCENE_TEXT: Record<string, string> = {
+  "escape-rings": "escape-rings: one ball bounces inside spinning rings, each with a gap, and breaks out ring by ring, with the rings left counting down on screen",
+  "growing-ball": "growing-ball: a ball grows with every bounce until it fills the circle",
+  multiply: "multiply: balls multiply until they fill the circle",
+  race: "race: 2 to 4 balls race through pegs to a finish",
+};
 
 /** Characters drawn once and re-posed (the cast sheet) only in formats that have them. */
 export const HAS_CAST: Record<Format, boolean> = { story: true, ad: false, explainer: false, satisfying: false };
@@ -254,7 +266,8 @@ export function formatBrief(c: Choice, block: "ideas" | "script" = "script", fil
       : `\nThis product's question is set, and the ad opens with it, word for word: "${h.line}" Then, in the next shots: "${h.then}" Code checks both.`
     : "";
   const series = c.series ? `\n\n${seriesBrief(c.series, block)}` : "";
-  return `${fillPrompt(formatPrompt(c.format, block), fill)}${product}${hook}${series}`;
+  const scene = c.scene && SCENE_TEXT[c.scene] ? `\n\nThis Reel's scene is set, because Thomas asked for more of it: ${SCENE_TEXT[c.scene]}. ${block === "ideas" ? "Every pitch uses this scene and no other; vary its numbers, colours and finish." : "The script uses this scene and no other."}` : "";
+  return `${fillPrompt(formatPrompt(c.format, block), fill)}${product}${hook}${series}${scene}`;
 }
 
 /** Everything the viewer reads or hears, from a stage 4 script plus its caption. */

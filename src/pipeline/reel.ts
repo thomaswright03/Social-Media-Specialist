@@ -144,6 +144,8 @@ export async function runReel(d: {
   format: Format;
   /** A series episode to make (a story). */
   series?: SeriesPick | null;
+  /** A physics scene asked for by hand (SCENE_TEXT in formats.ts); the Reel keeps to it. */
+  scene?: string | null;
   products: Product[];
   ask: Ask;
   /** Stage 5 for the Reel `subject`: the video and its judgement. */
@@ -179,7 +181,7 @@ export async function runReel(d: {
   if ((await d.vault.settings()).paused) return done({ subject: null, stage: 0, posted: null, problem: "the specialist is paused" });
 
   // Stage 2: the idea.
-  const ideas: IdeasResult = await (d.ideas ?? runIdeas)({ vault: d.vault, products: d.products, ask: d.ask, log, now, format: d.format, series: d.series ?? null });
+  const ideas: IdeasResult = await (d.ideas ?? runIdeas)({ vault: d.vault, products: d.products, ask: d.ask, log, now, format: d.format, series: d.series ?? null, scene: d.scene ?? null });
   if (!ideas.passed) return done({ subject: ideas.subject, stage: 2, posted: null, problem: `the ideas didn't pass their gate: ${failures(ideas.gate)}` });
   if (ideas.choice.format !== d.format) log(`Made a ${ideas.choice.format} instead of a ${d.format} today (see the log above).`);
 

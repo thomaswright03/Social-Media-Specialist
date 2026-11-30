@@ -67,6 +67,15 @@ describe("satisfying videos as physics (Thomas, 2026-11-20)", () => {
     expect(r.run!.doneAt).toBeGreaterThan(20 * FINISH_WINDOW[0]);
   }, 60_000);
 
+  it("keeps to a scene asked for by hand", async () => {
+    const asks: string[] = [];
+    const answers = ['{"kind":"race","balls":3}', '{"kind":"escape-rings","rings":6,"gap":40,"balls":1}'];
+    const r = await physicsPlan([{ visual: "a ball in rings" }], "A ball breaks out of 6 rings.", 20, async (p) => (asks.push(p), answers.shift()!), undefined, "escape-rings");
+    expect(asks[0]).toMatch(/The scene is set: use escape-rings/);
+    expect(asks[1]).toMatch(/set to escape-rings; use it, not race/);
+    expect(r.plan?.kind).toBe("escape-rings");
+  }, 60_000);
+
   it("makes its own music from the collisions", () => {
     const run = simulate({ kind: "escape-rings", rings: 4 }, 3);
     const wav = collisionAudio(run);
