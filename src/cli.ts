@@ -11,6 +11,8 @@
 //   instagram-test  reads the Instagram account (and the Facebook Page, with a Facebook token); posts nothing
 //   page-audit      reads the Facebook Page's profile, posts, Reels and insights for an audit; changes nothing
 //   youtube-test    signs in to YouTube and reads the channel; uploads nothing
+//   youtube-video   lists the long videos in posts/youtube/videos.json; with "go: <id>" uploads that one, once, as a
+//                   normal YouTube video (not a Short)
 //   youtube-backfill lists the Reels already on Instagram that aren't on YouTube yet; with "go" in the
 //                   subject box it uploads them as Shorts (Thomas asked, 2026-11-21); "skip: <ids or links>" leaves some out;
 //                   "test: <id or link>" uploads just that one, even while YOUTUBE_CROSSPOST is off (Thomas, 2026-11-27);
@@ -47,6 +49,7 @@ import { askClaude, askClaudeReading, handleHittaRequests, libsqlQueryDb } from 
 import { crosspostOn, facebookPageClient } from "./facebook.ts";
 import { youtubeClient, youtubeCreds, youtubeOn } from "./youtube.ts";
 import { backfillYouTube } from "./youtube-backfill.ts";
+import { uploadLongVideo } from "./youtube-video.ts";
 import { repostCutoff, repostPage } from "./page-repost.ts";
 import { DISCOVERY_USAGE_STOP, call, currentToken, instagramClient, type DiscoveryState } from "./instagram.ts";
 import { playwrightRenderer } from "./render.ts";
@@ -417,6 +420,24 @@ async function main() {
     return;
   }
 
+  // Thomas, 2026-11-30, on the Hundred Years' War pilot: "its good to post on youtube as a video not a short".
+  // Lists the long videos unless the subject box says "go: <id>".
+  if (command === "youtube-video") {
+    const creds = youtubeCreds();
+    if (!creds) {
+      console.error("YouTube isn't set up (README, \"YouTube Shorts\").");
+      process.exit(2);
+    }
+    const vault = connect();
+    try {
+      const r = await uploadLongVideo({ vault, yt: youtubeClient(creds), log, arg: process.argv[3] ?? "" });
+      if (r.error) process.exitCode = 1;
+    } finally {
+      vault.close();
+    }
+    return;
+  }
+
   // Thomas, 2026-11-28: "Do a repost of all facebook posts that were posted more than 48 hours ago from this moment
   // right now." Lists them unless the subject box says "go".
   if (command === "page-repost") {
@@ -638,7 +659,7 @@ async function main() {
   }
 
   if (command !== "run") {
-    console.error(`Unknown command "${command}". Use requests, run, publish, reel-drafts, preview, diagnose, research, accounts-test, ideas, script, produce, reel, voice-test, instagram-test, page-audit, platforms, youtube-test, youtube-backfill, page-repost or hitta-test.`);
+    console.error(`Unknown command "${command}". Use requests, run, publish, reel-drafts, preview, diagnose, research, accounts-test, ideas, script, produce, reel, voice-test, instagram-test, page-audit, platforms, youtube-test, youtube-backfill, youtube-video, page-repost or hitta-test.`);
     process.exit(2);
   }
 
