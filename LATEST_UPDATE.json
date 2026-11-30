@@ -1,12 +1,12 @@
 {
   "date": "November 30, 2026",
-  "summary": "The first piston and jaw-crusher Reels were stopped by their own checks, so their ideas and story are now written the way a stranger sees them.",
+  "summary": "The first piston Reel is live. The jaw crusher's second try was stopped by its checks, so the crusher now opens on the one ball and its story says only what the frames show.",
   "frontend": [
     "Nothing new on the Vault page."
   ],
   "other": [
-    "The piston Reel failed at production: two of three cold viewers described the pistons pressing and the balls multiplying, but were marked wrong because the story also explained the crush-into-two rule they couldn't see in still frames. The story now says only what the frames show.",
-    "The jaw-crusher Reel failed at ideas five times: cold readers didn't want to hear more of pitches that described the machine. The ideas prompt now asks for the bet in plain words (can one ball become 300?) with two examples.",
-    "The script prompt says the pistons and jaws are plain white steel and ball colours mean nothing (the piston script had coloured pistons crushing the green balls)."
+    "Jaw crusher: the jaws start shut around the one ball and first bite at 1 second (it bit at 0.15 s, so a cold viewer saw two balls under CAN 1 BALL BECOME 100?).",
+    "Jaw crusher: its story for the cold viewers no longer explains the bite, which still frames can't show; all three described the balls multiplying and were marked wrong against it.",
+    "Jaw crusher: a bounce off the rim now turns a little toward the middle, so no ball circles the rim for ever out of the jaws' reach (some runs stayed at 2 balls for 30 s)."
   ]
 }

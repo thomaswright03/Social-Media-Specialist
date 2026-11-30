@@ -131,7 +131,7 @@ describe("satisfying videos as physics (Thomas, 2026-11-20)", () => {
 
   describe("the crushers (Thomas, 2026-11-30: \"add audio to both / ... post one of each of these a day\")", () => {
     it.each(["piston-press", "jaw-crusher"] as const)("%s turns one ball into the goal, crushing from the first second", (kind) => {
-      const run = simulate({ kind, balls: 150 }, 35);
+      const run = tuneRun({ kind, balls: 150 }, 35).run!;
       expect(run.frames[0]!.n).toBe(1);
       expect(run.frames[0]!.b).toHaveLength(4);
       // The first crush is the hook.
@@ -146,7 +146,14 @@ describe("satisfying videos as physics (Thomas, 2026-11-20)", () => {
       expect(run.scene.machine!.kind).toBe(kind === "piston-press" ? "pistons" : "jaws");
       // Nothing leaves the circle.
       for (const f of run.frames) for (let i = 0; i < f.b.length; i += 4) expect(Math.hypot(f.b[i]! - 540, f.b[i + 1]! - 940)).toBeLessThan(440);
-    }, 60_000);
+    }, 120_000);
+
+    it("shows the one ball until the jaws first bite at 1 s (test run 46469493885 showed two under \"CAN 1 BALL BECOME 100?\")", () => {
+      const run = simulate({ kind: "jaw-crusher", balls: 100 }, 2);
+      expect(run.frames[27]!.n).toBe(1);
+      expect(run.frames[27]!.b).toHaveLength(4);
+      expect(run.frames[33]!.n).toBe(2);
+    });
 
     it("starts as a chain reaction, then climbs faster and faster", () => {
       const run = simulate({ kind: "piston-press", balls: 200 }, 35);
@@ -171,8 +178,8 @@ describe("satisfying videos as physics (Thomas, 2026-11-20)", () => {
       expect(counterText({ kind: "piston-press", counter: "{n}% FULL" }, 37, null, false)).toBe("37 BALLS");
       expect(physicsProblems({ kind: "jaw-crusher", balls: 50 })[0]).toMatch(/balls is a number from 100 to 300/);
       expect(physicsProblems({ kind: "piston-press", balls: 200, counter: "{n} BALLS" })).toEqual([]);
-      const quiet = collisionAudio({ ...simulate({ kind: "jaw-crusher", balls: 100 }, 1), events: [] });
-      const run = simulate({ kind: "jaw-crusher", balls: 100 }, 1);
+      const quiet = collisionAudio({ ...simulate({ kind: "jaw-crusher", balls: 100 }, 2), events: [] });
+      const run = simulate({ kind: "jaw-crusher", balls: 100 }, 2);
       expect(run.events.some((e) => e.kind === "crush")).toBe(true);
       const loud = collisionAudio(run);
       const peak = (w: Buffer) => {
@@ -200,7 +207,7 @@ describe("satisfying videos as physics (Thomas, 2026-11-20)", () => {
       expect(js).toContain('"machine":{"kind":"pistons"');
       expect(js).toContain('"trails":false');
       expect(physicsRuntime(simulate({ kind: "escape-rings", rings: 4 }, 1))).toContain('"trails":true');
-      expect(physicsStory(simulate({ kind: "jaw-crusher", balls: 250 }, 1))).toMatch(/snap shut like jaws\. .* until it passes 250/);
+      expect(physicsStory(simulate({ kind: "jaw-crusher", balls: 250 }, 1))).toMatch(/turning white crusher .* until it passes 250/);
     });
   });
 });
