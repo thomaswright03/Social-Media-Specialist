@@ -20,6 +20,16 @@ export const YT_API = "https://www.googleapis.com/youtube/v3";
 export const YT_TITLE_MAX = 100;
 /** Science & Technology. */
 export const YT_CATEGORY = "28";
+/** Education, for the long history videos. */
+export const YT_EDUCATION = "27";
+
+/** A long video's title: as given, cut at a word to fit 100 characters, never with #Shorts. */
+export function videoTitle(title: string): string {
+  const base = title.replace(/\s+/g, " ").replace(/#shorts/gi, "").trim();
+  if (base.length <= YT_TITLE_MAX) return base;
+  const cut = base.slice(0, YT_TITLE_MAX - 1);
+  return `${cut.slice(0, Math.max(cut.lastIndexOf(" "), 40)).trim()}…`;
+}
 
 export type YouTubeChannel = { id: string; title: string; handle: string | null; subscribers: number | null; videos: number | null; views?: number | null };
 export type YouTubeUpload = { videoId: string; url: string; privacy: string | null };
@@ -28,6 +38,8 @@ export type YouTubeClient = {
   channel(): Promise<YouTubeChannel>;
   /** Uploads the video as a public Short (YouTube keeps it private until the API audit passes). */
   uploadShort(video: Uint8Array, meta: { title: string; description: string; tags: string[] }): Promise<YouTubeUpload>;
+  /** Uploads a long video (16:9, over 3 minutes) as a normal public video, not a Short. Only `youtube-video` calls it. */
+  uploadVideo?(video: Uint8Array, meta: { title: string; description: string; tags: string[]; categoryId?: string }): Promise<YouTubeUpload>;
 };
 
 export class YouTubeError extends Error {
@@ -102,6 +114,26 @@ export function youtubeClient(creds: YouTubeCreds, opts: { fetchImpl?: Fetch } =
     return access.token;
   }
 
+  async function upload(video: Uint8Array, meta: { title: string; description: string; tags: string[]; categoryId: string }): Promise<{ videoId: string; privacy: string | null }> {
+    const auth = `Bearer ${await token()}`;
+    const start = await f(`${YT_UPLOAD_URL}?uploadType=resumable&part=snippet,status`, {
+      method: "POST",
+      headers: { Authorization: auth, "Content-Type": "application/json; charset=UTF-8", "X-Upload-Content-Type": "video/mp4", "X-Upload-Content-Length": String(video.byteLength) },
+      body: JSON.stringify({
+        snippet: { title: meta.title, description: meta.description.slice(0, 4900), tags: shortTags(meta.tags), categoryId: meta.categoryId },
+        status: { privacyStatus: "public", selfDeclaredMadeForKids: false },
+      }),
+    });
+    if (!start.ok) throw new YouTubeError(`YouTube didn't start the upload: ${await errorText(start)}`, start.status);
+    const uploadUrl = start.headers.get("location");
+    if (!uploadUrl?.startsWith("https://www.googleapis.com/")) throw new YouTubeError("YouTube gave no upload address.", start.status);
+    const res = await f(uploadUrl, { method: "PUT", headers: { Authorization: auth, "Content-Type": "video/mp4" }, body: new Blob([video as Uint8Array<ArrayBuffer>]), signal: AbortSignal.timeout(20 * 60_000) });
+    if (!res.ok) throw new YouTubeError(`YouTube didn't take the video: ${await errorText(res)}`, res.status);
+    const json = (await res.json()) as { id?: string; status?: { privacyStatus?: string } };
+    if (!json.id) throw new YouTubeError("YouTube took the video but gave no id.", res.status);
+    return { videoId: json.id, privacy: json.status?.privacyStatus ?? null };
+  }
+
   return {
     async channel() {
       const res = await f(`${YT_API}/channels?part=snippet,statistics&mine=true`, { headers: { Authorization: `Bearer ${await token()}` } });
@@ -114,23 +146,13 @@ export function youtubeClient(creds: YouTubeCreds, opts: { fetchImpl?: Fetch } =
     },
 
     async uploadShort(video, meta) {
-      const auth = `Bearer ${await token()}`;
-      const start = await f(`${YT_UPLOAD_URL}?uploadType=resumable&part=snippet,status`, {
-        method: "POST",
-        headers: { Authorization: auth, "Content-Type": "application/json; charset=UTF-8", "X-Upload-Content-Type": "video/mp4", "X-Upload-Content-Length": String(video.byteLength) },
-        body: JSON.stringify({
-          snippet: { title: shortTitle(meta.title), description: meta.description.slice(0, 4900), tags: shortTags(meta.tags), categoryId: YT_CATEGORY },
-          status: { privacyStatus: "public", selfDeclaredMadeForKids: false },
-        }),
-      });
-      if (!start.ok) throw new YouTubeError(`YouTube didn't start the upload: ${await errorText(start)}`, start.status);
-      const uploadUrl = start.headers.get("location");
-      if (!uploadUrl?.startsWith("https://www.googleapis.com/")) throw new YouTubeError("YouTube gave no upload address.", start.status);
-      const res = await f(uploadUrl, { method: "PUT", headers: { Authorization: auth, "Content-Type": "video/mp4" }, body: new Blob([video as Uint8Array<ArrayBuffer>]), signal: AbortSignal.timeout(10 * 60_000) });
-      if (!res.ok) throw new YouTubeError(`YouTube didn't take the video: ${await errorText(res)}`, res.status);
-      const json = (await res.json()) as { id?: string; status?: { privacyStatus?: string } };
-      if (!json.id) throw new YouTubeError("YouTube took the video but gave no id.", res.status);
-      return { videoId: json.id, url: `https://www.youtube.com/shorts/${json.id}`, privacy: json.status?.privacyStatus ?? null };
+      const id = await upload(video, { title: shortTitle(meta.title), description: meta.description, tags: meta.tags, categoryId: YT_CATEGORY });
+      return { videoId: id.videoId, url: `https://www.youtube.com/shorts/${id.videoId}`, privacy: id.privacy };
+    },
+
+    async uploadVideo(video, meta) {
+      const id = await upload(video, { title: videoTitle(meta.title), description: meta.description, tags: meta.tags, categoryId: meta.categoryId ?? YT_EDUCATION });
+      return { videoId: id.videoId, url: `https://www.youtube.com/watch?v=${id.videoId}`, privacy: id.privacy };
     },
   };
 }

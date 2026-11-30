@@ -1,10 +1,11 @@
 {
   "date": "November 30, 2026",
-  "summary": "Physics Reels whose top line was long no longer get refused at the last check: the line now shrinks to fit inside Instagram's safe area. Physics Reels also no longer carry the brand header.",
+  "summary": "The first long YouTube video, The Hundred Years' War Part 1, is going up on the channel as a normal video (not a Short). Physics Reels whose top line was long no longer get refused at the last check, and physics Reels no longer carry the brand header.",
   "frontend": [
-    "Nothing new on the Vault page."
+    "Nothing new on the Vault page. The YouTube upload shows on the History like every other post."
   ],
   "other": [
+    "New command youtube-video: it lists the long videos in posts/youtube, and \"go: <id>\" uploads one, once, as a public video in Education. The Hundred Years' War Part 1 (5 min 40 s) is the first.",
     "A physics Reel's one-line hook shrinks to 792 px wide (was 1000), so it stays clear of Instagram's side buttons. Three extras failed on this (2 on Nov 29, 1 today).",
     "Physics Reels have no brand header at the top; the logo end card stays. Other formats keep the header."
   ]
