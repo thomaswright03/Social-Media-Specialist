@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { collisionAudio, counterText, FINISH_WINDOW, physicsPlan, physicsProblems, physicsRuntime, physicsStory, PHYSICS_KINDS, simulate, tuneRun, type PhysicsPlan } from "../src/pipeline/physics.ts";
+import { collisionAudio, counterText, crusherGoal, FINISH_WINDOW, physicsPlan, physicsProblems, physicsRuntime, physicsStory, PHYSICS_KINDS, simulate, tuneRun, type PhysicsPlan } from "../src/pipeline/physics.ts";
 import { composeHtml, timeline } from "../src/pipeline/compose.ts";
 
 describe("satisfying videos as physics (Thomas, 2026-11-20)", () => {
@@ -22,7 +22,7 @@ describe("satisfying videos as physics (Thomas, 2026-11-20)", () => {
   });
 
   it.each(PHYSICS_KINDS)("tunes %s so its finish lands late in the video", (kind) => {
-    const plan: PhysicsPlan = { kind, ...(kind === "multiply" ? { balls: 80 } : {}) };
+    const plan: PhysicsPlan = { kind, ...(kind === "multiply" ? { balls: 80 } : kind === "piston-press" || kind === "jaw-crusher" ? { balls: 100 } : {}) };
     const { run, problem } = tuneRun(plan, 24);
     expect(problem).toBeNull();
     expect(run!.doneAt! / 24).toBeGreaterThanOrEqual(FINISH_WINDOW[0]);
@@ -31,7 +31,7 @@ describe("satisfying videos as physics (Thomas, 2026-11-20)", () => {
 
   it.each(PHYSICS_KINDS)("never leaves a ball stuck in %s (Thomas, 2026-11-20)", (kind) => {
     for (const seed of [1, 2, 3]) {
-      const run = simulate({ kind, ...(kind === "multiply" ? { balls: 80 } : {}) }, 24, seed);
+      const run = simulate({ kind, ...(kind === "multiply" ? { balls: 80 } : kind === "piston-press" || kind === "jaw-crusher" ? { balls: 100 } : {}) }, 24, seed);
       const still = new Map<number, number>();
       run.frames.forEach((f, k) => {
         if (k === 0) return;
@@ -127,5 +127,80 @@ describe("satisfying videos as physics (Thomas, 2026-11-20)", () => {
     expect(physicsStory(simulate({ kind: "escape-rings", rings: 5 }, 10))).toMatch(/5 spinning rings/);
     const r = await physicsPlan([{ start: 0, end: 30, visual: "race" }], "a race", 30, async () => '{"kind":"race","balls":4,"palette":"sunset"}');
     expect(r.plan?.palette).toBe("neon");
+  });
+
+  describe("the crushers (Thomas, 2026-11-30: \"add audio to both / ... post one of each of these a day\")", () => {
+    it.each(["piston-press", "jaw-crusher"] as const)("%s turns one ball into the goal, crushing from the first second", (kind) => {
+      const run = simulate({ kind, balls: 150 }, 35);
+      expect(run.frames[0]!.n).toBe(1);
+      expect(run.frames[0]!.b).toHaveLength(4);
+      // The first crush is the hook.
+      expect(run.events.find((e) => e.kind === "crush")!.t).toBeLessThan(1.5);
+      expect(run.doneAt).not.toBeNull();
+      const done = run.frames[Math.ceil(run.doneAt! * 30)]!.n;
+      expect(done).toBeGreaterThanOrEqual(150);
+      expect(counterText(run.plan, done, null, true)).toBe(`${done} BALLS!`);
+      // The count only climbs, and every crushed ball bursts where it was.
+      for (let k = 1; k < run.frames.length; k++) expect(run.frames[k]!.n).toBeGreaterThanOrEqual(run.frames[k - 1]!.n);
+      expect(run.scene.bursts!.length).toBeGreaterThan(50);
+      expect(run.scene.machine!.kind).toBe(kind === "piston-press" ? "pistons" : "jaws");
+      // Nothing leaves the circle.
+      for (const f of run.frames) for (let i = 0; i < f.b.length; i += 4) expect(Math.hypot(f.b[i]! - 540, f.b[i + 1]! - 940)).toBeLessThan(440);
+    }, 60_000);
+
+    it("starts as a chain reaction, then climbs faster and faster", () => {
+      const run = simulate({ kind: "piston-press", balls: 200 }, 35);
+      const n = (s: number) => run.frames[Math.round(s * 30)]!.n;
+      expect(n(6)).toBeGreaterThanOrEqual(6);
+      expect(n(run.doneAt!) - n(run.doneAt! / 2)).toBeGreaterThan(3 * n(run.doneAt! / 2));
+    }, 60_000);
+
+    it("keeps the pistons slow (\"make the pistons slower moving\"), however the run is tuned", () => {
+      for (const tempo of [1, 1.25, 1.5, 1.9]) {
+        const run = simulate({ kind: "piston-press", balls: 100 }, 6, 1, tempo);
+        // How far the fastest head moves in a frame: a push of about 200 px takes at least the 0.6 s he approved.
+        let most = 0;
+        for (let k = 1; k < run.frames.length; k++) for (let i = 0; i < 6; i++) most = Math.max(most, Math.abs(run.frames[k]!.a[i]! - run.frames[k - 1]!.a[i]!));
+        expect(most, `tempo ${tempo}`).toBeLessThan(20);
+      }
+    });
+
+    it("counts balls, and sounds a crunch on every crush", () => {
+      expect(counterText({ kind: "jaw-crusher" }, 1, null, false)).toBe("1 BALL");
+      expect(counterText({ kind: "piston-press", counter: "{n} BALLS" }, 37, null, false)).toBe("37 BALLS");
+      expect(counterText({ kind: "piston-press", counter: "{n}% FULL" }, 37, null, false)).toBe("37 BALLS");
+      expect(physicsProblems({ kind: "jaw-crusher", balls: 50 })[0]).toMatch(/balls is a number from 100 to 300/);
+      expect(physicsProblems({ kind: "piston-press", balls: 200, counter: "{n} BALLS" })).toEqual([]);
+      const quiet = collisionAudio({ ...simulate({ kind: "jaw-crusher", balls: 100 }, 1), events: [] });
+      const run = simulate({ kind: "jaw-crusher", balls: 100 }, 1);
+      expect(run.events.some((e) => e.kind === "crush")).toBe(true);
+      const loud = collisionAudio(run);
+      const peak = (w: Buffer) => {
+        let m = 0;
+        for (let i = 44; i < w.length; i += 2) m = Math.max(m, Math.abs(w.readInt16LE(i)));
+        return m;
+      };
+      expect(peak(quiet)).toBe(0);
+      expect(peak(loud)).toBeGreaterThan(5000);
+    });
+
+    it("pays off the number its words bet on", async () => {
+      expect(crusherGoal([{ onScreenText: "CAN 1 BALL BECOME 250?" }])).toBe(250);
+      expect(crusherGoal([{ onScreenText: "EVERY CRUSH MAKES TWO" }, { onScreenText: "" }])).toBeNull();
+      const asks: string[] = [];
+      const answers = ['{"kind":"piston-press","balls":300}', '{"kind":"piston-press","balls":200}'];
+      const r = await physicsPlan([{ visual: "pistons", onScreenText: "CAN 1 BALL BECOME 200?" }], "One ball becomes 200.", 35, async (p) => (asks.push(p), answers.shift()!), undefined, "piston-press");
+      expect(asks[1]).toMatch(/bet on 200 balls; set balls to 200/);
+      expect(r.plan?.balls).toBe(200);
+      expect(r.problems).toEqual([]);
+    }, 60_000);
+
+    it("draws the machine, without trails that would join different balls", () => {
+      const js = physicsRuntime(simulate({ kind: "piston-press", balls: 100 }, 2));
+      expect(js).toContain('"machine":{"kind":"pistons"');
+      expect(js).toContain('"trails":false');
+      expect(physicsRuntime(simulate({ kind: "escape-rings", rings: 4 }, 1))).toContain('"trails":true');
+      expect(physicsStory(simulate({ kind: "jaw-crusher", balls: 250 }, 1))).toMatch(/open like jaws .* until it passes 250/);
+    });
   });
 });

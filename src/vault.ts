@@ -626,6 +626,24 @@ export class Vault {
     return out;
   }
 
+  /** The physics scenes of the Reels started since `since`, one per Reel, and whether each was posted. */
+  async scenesSince(since: Date): Promise<{ scene: string; posted: boolean }[]> {
+    await this.ensureTables();
+    const rs = await this.db.execute({
+      sql: `SELECT s."subject", s."input", EXISTS (SELECT 1 FROM "SocialAction" a WHERE a."target" = s."subject" AND a."kind" = 'posted') AS "posted" FROM "SocialStage" s WHERE s."stage" = 2 AND s."subject" LIKE 'reel:%' AND s."input" LIKE '%"scene":%' AND s."createdAt" >= ?`,
+      args: [vaultNow(since)],
+    });
+    const out = new Map<string, { scene: string; posted: boolean }>();
+    for (const r of rs.rows) {
+      let input: { scene?: unknown } = {};
+      try {
+        input = JSON.parse(String(r.input ?? "{}"));
+      } catch {}
+      if (typeof input.scene === "string" && !out.has(String(r.subject))) out.set(String(r.subject), { scene: input.scene, posted: Number(r.posted) === 1 });
+    }
+    return [...out.values()];
+  }
+
   async reelsTriedSince(since: Date): Promise<number> {
     await this.ensureTables();
     const rs = await this.db.execute({ sql: `SELECT COUNT(DISTINCT "subject") AS n FROM "SocialStage" WHERE "stage" = 2 AND "subject" LIKE 'reel:%' AND "createdAt" >= ?`, args: [vaultNow(since)] });

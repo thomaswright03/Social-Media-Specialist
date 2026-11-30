@@ -70,6 +70,11 @@ describe("stage 2: ideas", () => {
     // Without one, the Reel picks its own.
     const free = await runIdeas({ vault, products: P, ask, now: () => new Date(NOW.getTime() + 1000), format: "satisfying" });
     expect(free.choice.scene).toBeUndefined();
+    // The day's scenes, for one piston and one jaw-crusher Reel a day: this one wasn't posted, until it is.
+    expect(await vault.scenesSince(new Date(NOW.getTime() - 60_000))).toEqual([{ scene: "escape-rings", posted: false }]);
+    await vault.logAction({ kind: "posted", summary: "Posted", target: r.subject, ok: true }, NOW);
+    expect(await vault.scenesSince(new Date(NOW.getTime() - 60_000))).toEqual([{ scene: "escape-rings", posted: true }]);
+    expect(await vault.scenesSince(new Date(NOW.getTime() + 60_000))).toEqual([]);
   });
 
   it("fails entertainment ideas that sell", async () => {

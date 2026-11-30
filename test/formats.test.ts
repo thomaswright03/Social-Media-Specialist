@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { adOpeningChecks, adWordingChecks, ENTERTAINMENT, formatBrief, formatPrompt, gateFormat, HAS_CAST, NARRATED, nextFormat, readingGrade, sentences, type Format, type Made } from "../src/pipeline/formats.ts";
+import { adOpeningChecks, adWordingChecks, ENTERTAINMENT, formatBrief, formatPrompt, gateFormat, HAS_CAST, NARRATED, nextFormat, readingGrade, SCENE_TEXT, sentences, type Format, type Made } from "../src/pipeline/formats.ts";
 import type { Product } from "../src/vault.ts";
+import { PHYSICS_KINDS } from "../src/pipeline/physics.ts";
+import { readFileSync } from "node:fs";
 
 const P: Product[] = [
   { id: "site:ai-waste-bot", name: "AI Waste Bot", description: "Texts new leads back.", url: "https://hauler.example/" },
@@ -226,5 +228,15 @@ describe("soundCues", () => {
   it("plays real cues only, never two shots running, banned kinds dropped, 4 at most", async () => {
     const { soundCues } = await import("../src/pipeline/gates.ts");
     expect(soundCues([{ sound: "ding" }, { sound: "tick" }, { sound: "none" }, { sound: "upbeat music" }, { sound: "thud" }, { sound: "" }, { sound: "pop" }, { sound: "" }, { sound: "click" }, { sound: "" }, { sound: "rise" }])).toEqual([0, 4, 6, 8]);
+  });
+});
+
+describe("every physics scene can be asked for and is in the prompts", () => {
+  it.each(PHYSICS_KINDS)("%s", (kind) => {
+    expect(SCENE_TEXT[kind]).toMatch(new RegExp(`^${kind}: `));
+    expect(formatPrompt("satisfying", "ideas")).toContain(`- ${kind}: `);
+    expect(formatPrompt("satisfying", "script")).toContain(`- ${kind}: `);
+    expect(readFileSync("pipeline/stages/5-production.md", "utf8")).toContain(`- ${kind}: {"kind":"${kind}"`);
+    expect(readFileSync(".github/workflows/reels.yml", "utf8")).toMatch(new RegExp(`options: \\[any,[^\\]]*\\b${kind}\\b`));
   });
 });

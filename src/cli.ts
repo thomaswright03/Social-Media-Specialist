@@ -63,7 +63,7 @@ import { MIN_ACCOUNTS, MIN_LOOKED_PER_GROUP } from "./pipeline/gates.ts";
 import { RESEARCH_FORMATS, accountsFor, parseAccounts } from "./pipeline/research-accounts.ts";
 import { runIdeas } from "./pipeline/ideas.ts";
 import { runScript } from "./pipeline/script.ts";
-import { DAILY_FORMATS, LIVE_SERIES, nextFormat, runReel, seriesForSlot } from "./pipeline/reel.ts";
+import { DAILY_FORMATS, LIVE_SERIES, dailyScene, nextFormat, runReel, seriesForSlot } from "./pipeline/reel.ts";
 import { NIGHT_DESK, nextEpisode, SERIES, seriesProgress, type SeriesPick } from "./pipeline/series.ts";
 import { azDayStart, countToday, decideRun, EXTRA_MARK, REELS_TODAY_ROW, type DayCount } from "./schedule.ts";
 import { runProduce } from "./pipeline/produce.ts";
@@ -199,7 +199,7 @@ async function main() {
     }
     let format: Format = auto ? "explainer" : bySeries ? "story" : (asked as Format);
     // REEL_SCENE (Thomas, 2026-11-30: "Post 3 more reels with this theme today"): extras keep to one physics scene.
-    const scene = extra && SCENE_TEXT[(process.env.REEL_SCENE ?? "").trim()] ? process.env.REEL_SCENE!.trim() : null;
+    let scene = extra && SCENE_TEXT[(process.env.REEL_SCENE ?? "").trim()] ? process.env.REEL_SCENE!.trim() : null;
     if (scene) log(`This Reel keeps to the ${scene} scene, as asked.`);
     let series: SeriesPick | null = null;
     const vault = connect();
@@ -232,7 +232,9 @@ async function main() {
           if (series) format = "story";
           else log(`${SERIES[live]!.name} has no episodes left to make, so this slot is a ${format} again.`);
         }
-        log(series ? `This run makes ${SERIES[series.id]!.name}, episode ${series.episode}.` : `This run makes a ${format}.`);
+        // One piston and one jaw-crusher Reel a day (DAILY_SCENES).
+        if (format === "satisfying" && !series) scene = dailyScene(await vault.scenesSince(azDayStart(now)).catch(() => []));
+        log(series ? `This run makes ${SERIES[series.id]!.name}, episode ${series.episode}.` : `This run makes a ${format}${scene ? `, the ${scene} scene of the day` : ""}.`);
         await saveToday(decision.why, format);
       }
       if (bySeries) {

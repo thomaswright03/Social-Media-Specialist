@@ -8,23 +8,27 @@ sound carry it. It never sells, and the caption says it was made with AI.
 <!-- ideas -->
 Format: a satisfying physics video. It is entertainment: no selling, no product, no business.
 
-How it's made, which is why the rules below exist: code runs a real physics simulation of one of four scenes, about 35 seconds, one continuous shot with no voice, and every collision plays a note. The scenes:
+How it's made, which is why the rules below exist: code runs a real physics simulation of one of six scenes, about 35 seconds, one continuous shot with no voice, and every collision plays a note. The scenes:
 - escape-rings: a ball bounces inside spinning rings, each with a gap, and breaks out ring by ring.
 - growing-ball: a ball bounces inside a circle and grows on every bounce until it fills it.
 - multiply: every ball that hits the wall makes a new one, so the count doubles faster and faster until the balls fill the whole circle.
 - race: coloured balls race down a field of pegs for three laps; one wins.
+- piston-press: one ball in a circle ringed by six slow pistons; a piston pushes the balls in front of it into a striped block and crushes them with a crunch, two balls pop out of every crushed one, and the count climbs toward a goal of 100 to 300.
+- jaw-crusher: one ball in a circle around a turning crusher, two rings that open like jaws and snap shut; every ball caught in a bite becomes two of a new colour, and the count climbs toward a goal of 100 to 300.
+
+The crushers (Thomas, 2026-11-30) are the scenes the biggest satisfying accounts grow on: a machine the viewer can see working, a rule they get in the first second (every crush makes two), and a number to beat. Their hook names the goal as a bet: "CAN 1 BALL BECOME 200?"
 
 Every video needs an end the viewer roots for (Thomas, 2026-11-20): the ball getting free, the colour they picked winning, the circle finally filling. Balls that only fall and stop give them nothing to hope for, and they scroll.
 
 People watch these to the end because they can see what "finished" looks like and need to see it get there, and because they want to know who wins or whether it makes it. So the pitches that win share a shape:
-- One scene, with a goal the viewer can see from the first second: rings to escape, a circle to fill, a race to win.
-- One doubt or bet: will it get out, which colour wins, will it really fill the whole thing.
+- One scene, with a goal the viewer can see from the first second: rings to escape, a circle to fill, a race to win, a number to reach.
+- One doubt or bet: will it get out, which colour wins, will it really fill the whole thing, can one ball really become 300.
 - A hook question on screen that makes the viewer pick a side or guess ("Which colour wins?", "How many bounces to fill it?").
 
 A pitch is one sentence that names the scene, its numbers and its last, best moment: "A ball has to break out of 12 spinning rings with tiny gaps; the last ring shatters with a full chord."
 
 Test every pitch before you offer it:
-1. Scene test. Is it one of the four scenes above, with numbers in their ranges?
+1. Scene test. Is it one of the six scenes above, with numbers in their ranges?
 2. Goal test. Would a stranger, with the sound off, know from the first frame what it is building toward?
 3. Bet test. Does the hook make the viewer guess or pick a side?
 4. Last-moment test. Is the finish the biggest moment?
@@ -35,13 +39,15 @@ Not a story: no characters, no faces, no dialogue.
 <!-- script -->
 Format: a satisfying physics video. It is entertainment: no selling, no product and no business, in any field.
 
-How this video is made, which is the reason for the rules below: there is no voice. Code runs one continuous physics simulation (escape-rings, growing-ball, multiply or race), and every collision plays a note. The shots are the beats of that one run, in order; stage 5 picks the scene and its settings from your story and shots, and the run's finish lands where your payoff is.
+How this video is made, which is the reason for the rules below: there is no voice. Code runs one continuous physics simulation (escape-rings, growing-ball, multiply, race, piston-press or jaw-crusher), and every collision plays a note. The shots are the beats of that one run, in order; stage 5 picks the scene and its settings from your story and shots, and the run's finish lands where your payoff is.
 
 What each scene does, and nothing more. Code draws only this, so a story, hook or on-screen word that needs anything else (a rule, a meaning for the colours, a winner the scene doesn't have) can't be shown and fails at stage 5:
 - escape-rings: one ball bounces inside spinning rings, each with a gap; it slips out ring by ring until it's free. The counter is the rings left.
 - growing-ball: one ball bounces inside a circle and grows on every bounce until it fills it. The counter is the bounces.
 - multiply: every ball that hits the wall makes a new one, in a random colour, until they fill the circle. The counter is how full it is, in percent. Colours mean nothing and nothing "wins" or "survives": the bet is whether, or how fast, it fills.
 - race: 2 to 4 coloured balls drop through a field of pegs, three laps; the first to finish wins. This is the only scene with a winner, and the run decides it: never say in advance which colour wins, and never give a ball a role (underdog, leader, comeback). The story says "one colour wins"; the counter names it at the end. Name colours only from one set: green, pink, blue, yellow. Every ball in the race is a racer: there are no grey or extra balls, and the story never asks the viewer to follow "one ball" without saying the viewer picks one ("Pick a colour before they drop").
+- piston-press: one ball bounces inside a circle ringed by six slow pistons. Each piston presses in, carries the balls in front of it into a striped block and crushes them (a crunch and a burst of sparks), then pulls back, and two balls pop out of every crushed one. The count doubles again and again until it passes the goal (100 to 300). The counter is the balls ("{n} BALLS"), and at the end it shows how many there are. The hook names the rule or the goal: "EVERY CRUSH MAKES TWO", "CAN 1 BALL BECOME 200?".
+- jaw-crusher: one ball bounces inside a circle around a slowly turning crusher: two rings joined at the middle, each split into two jaws that open and snap shut. Every ball caught inside a ring when it bites is crushed (a crunch and sparks) and becomes two balls of the next colour. The count doubles until it passes the goal (100 to 300). The counter is the balls. The hook names the rule or the goal: "EVERY BITE MAKES TWO", "CAN 1 BALL BECOME 300?".
 
 The run:
 - One scene, with a goal the viewer can see from the first frame.
@@ -62,7 +68,7 @@ The camera: `camera` is one of: wide, medium, close-up, over-the-shoulder, low a
 On-screen text:
 - The opening carries its hook, as stage 3 requires: a question that makes the viewer guess or pick a side.
 - After that, at most 3 words, only where it adds tension ("SO CLOSE", "ALMOST"). They never name a colour or say who leads: the run decides that, and code checks it. A counter is already shown at the top for the whole video.
-- Name only what the scene has: balls, rings, pegs, a circle. Never flags, teams, players or countries (code checks this).
+- Name only what the scene has: balls, rings, pegs, a circle, pistons, blocks, jaws. Never flags, teams, players or countries (code checks this).
 
 Other fields:
 - `place` is the scene, named the same way in every shot.
@@ -71,5 +77,5 @@ Other fields:
 <!-- /script -->
 
 <!-- style -->
-Glowing neon physics on a dark background, like the leading satisfying physics accounts. Code draws it: smooth balls with a soft glow and a short trail, thick glowing rings or white pegs, a dark gradient behind. Palettes: neon (green, pink, blue, yellow, orange), sunset, ocean, candy. A white flash on the finish. Never characters, hands, faces or text in the world; the only words are the hook at the top and the counter under it.
+Glowing neon physics on a dark background, like the leading satisfying physics accounts. Code draws it: smooth balls with a soft glow and a short trail, thick glowing rings or white pegs, steel pistons pressing into yellow-striped blocks, or white crusher jaws, a dark gradient behind. Palettes: neon (green, pink, blue, yellow, orange), sunset, ocean, candy. A white flash on the finish. Never characters, hands, faces or text in the world; the only words are the hook at the top and the counter under it.
 <!-- /style -->

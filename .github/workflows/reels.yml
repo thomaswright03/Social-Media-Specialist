@@ -49,7 +49,7 @@ on:
         description: With extra, keep every extra Reel to this physics scene (any lets each pick)
         type: choice
         default: any
-        options: [any, escape-rings, growing-ball, multiply, race]
+        options: [any, escape-rings, growing-ball, multiply, race, piston-press, jaw-crusher]
 
 # Its own group, so the hourly Hitta and posting runs in social.yml never wait on a Reel.
 # Extras get their own group: in "reels" a waiting run is replaced by the next hourly one, which would drop them.
