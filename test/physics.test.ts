@@ -200,7 +200,7 @@ describe("satisfying videos as physics (Thomas, 2026-11-20)", () => {
       expect(js).toContain('"machine":{"kind":"pistons"');
       expect(js).toContain('"trails":false');
       expect(physicsRuntime(simulate({ kind: "escape-rings", rings: 4 }, 1))).toContain('"trails":true');
-      expect(physicsStory(simulate({ kind: "jaw-crusher", balls: 250 }, 1))).toMatch(/open like jaws .* until it passes 250/);
+      expect(physicsStory(simulate({ kind: "jaw-crusher", balls: 250 }, 1))).toMatch(/snap shut like jaws\. .* until it passes 250/);
     });
   });
 });

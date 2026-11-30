@@ -768,10 +768,12 @@ export function physicsStory(run: SimResult): string {
       return "A ball bounces inside a circle and grows a little with every bounce, with a counter counting the bounces, until it nearly fills the circle and the counter says how many bounces it took.";
     case "multiply":
       return "Balls bounce inside a circle and multiply as they go, with a counter showing how full the circle is, until it is full.";
+    // Only what a stranger sees in one still per shot (test run 46464873311: two of three cold viewers saw "pistons
+    // hit, more balls appear" and were marked wrong against a story that explained the crush-into-two rule).
     case "piston-press":
-      return `One ball bounces inside a circle ringed by six slow pistons. Each piston pushes the balls in front of it into a striped block and crushes them, and two new balls pop out of every crushed one, so the count keeps doubling while the counter counts the balls, until it passes ${crusherTarget(p)} and the screen says how many.`;
+      return `One ball bounces inside a circle ringed by six pistons that slowly press in toward the middle. As the pistons press, more and more balls appear, and the counter climbs from 1 ball until it passes ${crusherTarget(p)} and says how many.`;
     case "jaw-crusher":
-      return `One ball bounces inside a circle around a turning crusher: two rings joined at the middle that open like jaws and snap shut. Every ball caught inside a ring when it bites turns into two of a new colour, so the count keeps doubling while the counter counts the balls, until it passes ${crusherTarget(p)} and the screen says how many.`;
+      return `One ball bounces inside a circle around a turning crusher: two rings that open and snap shut like jaws. With every bite more balls appear, in new colours, and the counter climbs from 1 ball until it passes ${crusherTarget(p)} and says how many.`;
   }
 }
 
