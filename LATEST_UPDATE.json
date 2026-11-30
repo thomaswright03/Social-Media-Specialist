@@ -1,15 +1,12 @@
 {
   "date": "November 30, 2026",
-  "summary": "Two new physics scenes, the pistons and the jaw crusher, with crunch sounds; the daily schedule now makes one of each every day. Also today: the first long YouTube video, The Hundred Years' War Part 1, is going up on the channel as a normal video.",
+  "summary": "The first piston and jaw-crusher Reels were stopped by their own checks, so their ideas and story are now written the way a stranger sees them.",
   "frontend": [
-    "Nothing new on the Vault page. The YouTube upload shows on the History like every other post."
+    "Nothing new on the Vault page."
   ],
   "other": [
-    "New scene piston-press: six slow pistons crush balls into striped blocks, and two balls pop out of every crushed one, from 1 ball to a goal of 100 to 300.",
-    "New scene jaw-crusher: two rings that open like jaws and snap shut; every ball caught in a bite becomes two of a new colour.",
-    "Each crush plays a crunch (a low thud under a short burst of grit), on top of the notes from the bounces.",
-    "The daily schedule's satisfying Reels make one piston Reel and one jaw-crusher Reel a day, until each has posted; after that they pick their own scene.",
-    "The ideas, script and production prompts describe both scenes. A Reel whose hook bets on a number (CAN 1 BALL BECOME 200?) must use that number as its goal. The extras' scene list has both.",
-    "New command youtube-video: it lists the long videos in posts/youtube, and \"go: <id>\" uploads one, once, as a public video in Education. The Hundred Years' War Part 1 (5 min 40 s) is the first."
+    "The piston Reel failed at production: two of three cold viewers described the pistons pressing and the balls multiplying, but were marked wrong because the story also explained the crush-into-two rule they couldn't see in still frames. The story now says only what the frames show.",
+    "The jaw-crusher Reel failed at ideas five times: cold readers didn't want to hear more of pitches that described the machine. The ideas prompt now asks for the bet in plain words (can one ball become 300?) with two examples.",
+    "The script prompt says the pistons and jaws are plain white steel and ball colours mean nothing (the piston script had coloured pistons crushing the green balls)."
   ]
 }
