@@ -51,6 +51,8 @@ export const SCENE_TEXT: Record<string, string> = {
   "growing-ball": "growing-ball: a ball grows with every bounce until it fills the circle",
   multiply: "multiply: balls multiply until they fill the circle",
   race: "race: 2 to 4 balls race through pegs to a finish",
+  "piston-press": "piston-press: six slow pistons round a circle crush the balls in front of them into striped blocks, two balls pop out of every crushed one, and the count climbs from 1 to the goal (\"CAN 1 BALL BECOME 200?\")",
+  "jaw-crusher": "jaw-crusher: a turning crusher in the middle of a circle, two rings that open like jaws and snap shut; every ball caught in a bite becomes two of a new colour, and the count climbs from 1 to the goal (\"CAN 1 BALL BECOME 300?\")",
 };
 
 /** Characters drawn once and re-posed (the cast sheet) only in formats that have them. */

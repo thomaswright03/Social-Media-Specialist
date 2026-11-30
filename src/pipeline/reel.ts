@@ -40,6 +40,18 @@ export const DAILY_FORMATS = ["explainer", "satisfying", "ad"] as const satisfie
  */
 export const DAILY_MIX = ["satisfying", "explainer", "satisfying", "explainer", "satisfying"] as const satisfies readonly Format[];
 
+/**
+ * The physics scenes made every day (Thomas, 2026-11-30, on the piston and jaw-crusher samples: "post one of each of
+ * these a day"). The day's satisfying Reels from the schedule make them until each has gone out today, the one tried
+ * least first, so one that keeps failing doesn't hold up the other; after that a satisfying Reel picks its own scene.
+ */
+export const DAILY_SCENES = ["piston-press", "jaw-crusher"] as const;
+export function dailyScene(today: readonly { scene: string; posted: boolean }[]): string | null {
+  const left = DAILY_SCENES.filter((s) => !today.some((r) => r.scene === s && r.posted));
+  const tries = (s: string) => today.filter((r) => r.scene === s).length;
+  return [...left].sort((a, b) => tries(a) - tries(b))[0] ?? null;
+}
+
 /** The format of the day's next Reel, after `tries` started today. */
 export const nextFormat = (tries: number): Format => DAILY_MIX[tries % DAILY_MIX.length]!;
 

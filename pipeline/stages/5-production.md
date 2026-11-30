@@ -423,12 +423,14 @@ The scenes (every field not marked optional is required):
 - growing-ball: {"kind":"growing-ball","counter":"{n} BOUNCES"} One ball bounces inside a circle and grows a little on every bounce until it fills the circle. The finish: it fills it.
 - multiply: {"kind":"multiply","balls":150,"counter":"{n}% FULL"} One ball; every ball that hits the wall makes a new one, so the count doubles faster and faster until the balls fill the whole circle. balls 60 to 250 (more means smaller balls). The finish: the circle is full.
 - race: {"kind":"race","balls":4} 2 to 4 coloured balls race down a field of pegs, three laps; the first to finish wins. A race is always neon (green, pink, blue, yellow; code sets it, the colours the script may name), and the counter shows the lap, then the winner by its colour. Stage 5's cold viewers are matched against what the run really shows (`physicsStory`), never the script's own story, because the run decides who wins.
+- piston-press: {"kind":"piston-press","balls":200,"counter":"{n} BALLS"} One ball in a circle ringed by six slow pistons; each presses the balls in front of it into a striped block, crushes them with a crunch, and two balls pop out of every crushed one, so the count doubles until it passes the goal. balls is the goal, 100 to 300. The finish: the count passes the goal and the counter says how many.
+- jaw-crusher: {"kind":"jaw-crusher","balls":300,"counter":"{n} BALLS"} One ball in a circle around a turning crusher: two rings that open like jaws and snap shut; every ball caught in a bite becomes two of the next colour, so the count doubles until it passes the goal. balls is the goal, 100 to 300. The finish: the count passes the goal and the counter says how many.
 
 Every scene also takes palette (optional): neon (default), sunset, ocean or candy.
 
 How to choose:
-1. The scene whose finish is the story's payoff, something the viewer roots for. Getting free is escape-rings; filling it up is growing-ball or multiply; a contest the viewer picks a side in is race.
-2. The counter (optional) is short words with {n}, at most 24 characters, in capitals, counting toward the finish. {n} is what the scene counts and nothing else: rings left, bounces, or percent full ("{n}% FULL"). It sits near the top for the whole video.
+1. The scene whose finish is the story's payoff, something the viewer roots for. Getting free is escape-rings; filling it up is growing-ball or multiply; a contest the viewer picks a side in is race; one ball becoming a number (the goal in the hook, like "CAN 1 BALL BECOME 200?") is piston-press or jaw-crusher, with balls set to that number.
+2. The counter (optional) is short words with {n}, at most 24 characters, in capitals, counting toward the finish. {n} is what the scene counts and nothing else: rings left, bounces, percent full ("{n}% FULL"), or balls for the crushers ("{n} BALLS"). It sits near the top for the whole video.
 3. Code runs the scene and moves its timing so the finish lands between 70% and 90% of the video, and a word on screen scripted for after the finish is dropped (the counter says how it ended). If it can't, it tells you, and you change the settings.
 
 <last_refusal>

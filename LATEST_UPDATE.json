@@ -1,11 +1,15 @@
 {
   "date": "November 30, 2026",
-  "summary": "Physics Reels whose top line was long no longer get refused at the last check: the line now shrinks to fit inside Instagram's safe area. Physics Reels also no longer carry the brand header.",
+  "summary": "Two new physics scenes, the pistons and the jaw crusher, with crunch sounds. The daily schedule now makes one of each every day, and they can be run as extras.",
   "frontend": [
     "Nothing new on the Vault page."
   ],
   "other": [
-    "A physics Reel's one-line hook shrinks to 792 px wide (was 1000), so it stays clear of Instagram's side buttons. Three extras failed on this (2 on Nov 29, 1 today).",
-    "Physics Reels have no brand header at the top; the logo end card stays. Other formats keep the header."
+    "New scene piston-press: six slow pistons crush balls into striped blocks, and two balls pop out of every crushed one, from 1 ball to a goal of 100 to 300.",
+    "New scene jaw-crusher: two rings that open like jaws and snap shut; every ball caught in a bite becomes two of a new colour.",
+    "Each crush plays a crunch (a low thud under a short burst of grit), on top of the notes from the bounces.",
+    "The daily schedule's satisfying Reels make one piston Reel and one jaw-crusher Reel a day, until each has posted; after that they pick their own scene.",
+    "The ideas, script and production prompts describe both scenes. A Reel whose hook bets on a number (CAN 1 BALL BECOME 200?) must use that number as its goal.",
+    "Daily Reels by hand: the scene list for extras has piston-press and jaw-crusher."
   ]
 }

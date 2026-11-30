@@ -14,7 +14,9 @@ type Ask = (p: string) => Promise<string>;
 
 // Every scene has an end the viewer roots for (Thomas, 2026-11-20): getting free, winning, filling it up.
 // The bell curve (galton) was dropped: the balls just fall and there is nothing to hope for.
-export const PHYSICS_KINDS = ["escape-rings", "growing-ball", "multiply", "race"] as const;
+// The crushers (Thomas, 2026-11-30): pistons that crush a ball into two, and his "Satisfying ball crusher" (two
+// rings that open like jaws and snap shut). The goal is a number: can one ball become N?
+export const PHYSICS_KINDS = ["escape-rings", "growing-ball", "multiply", "race", "piston-press", "jaw-crusher"] as const;
 export type PhysicsKind = (typeof PHYSICS_KINDS)[number];
 export const PALETTES = {
   neon: { bg: ["#07070f", "#141432"], colors: ["#39ff88", "#ff3df2", "#33d6ff", "#ffe23d", "#ff6a3d"] },
@@ -39,7 +41,7 @@ export type PhysicsPlan = {
   palette?: Palette;
   /** escape-rings: how many rings (3 to 14). */
   rings?: number;
-  /** escape-rings, race: balls (1 to 4); multiply: how many balls fill the circle (60 to 250). */
+  /** escape-rings, race: balls (1 to 4); multiply: how many balls fill the circle (60 to 250); piston-press, jaw-crusher: the goal, how many balls one ball becomes (100 to 300). */
   balls?: number;
   /** escape-rings: the gap in each ring, in degrees (18 to 70). */
   gap?: number;
@@ -49,7 +51,7 @@ export type PhysicsPlan = {
   names?: string[];
 };
 
-export type SimEvent = { t: number; kind: "hit" | "break" | "spawn" | "win" | "done"; strength: number };
+export type SimEvent = { t: number; kind: "hit" | "break" | "spawn" | "crush" | "win" | "done"; strength: number };
 /** One recorded frame: balls as [x, y, r, colour], ring angles, which rings are still there, the counter. */
 export type SimFrame = { b: number[]; a: number[]; on: number[]; n: number };
 export type SimResult = {
@@ -57,8 +59,12 @@ export type SimResult = {
   seconds: number;
   fps: number;
   frames: SimFrame[];
-  /** Fixed scenery: rings [radius, gapStart, gapSize, colour], pegs [x, y, r], walls [x, y, w, h]. */
-  scene: { rings: number[][]; pegs: number[][]; walls: number[][]; arena: [number, number, number] | null };
+  /**
+   * Fixed scenery: rings [radius, gapStart, gapSize, colour], pegs [x, y, r], walls [x, y, w, h]. A crusher's
+   * machine and its bursts [frame, x, y, colour] (one per crushed ball); its frames' `a` is the machine's state
+   * (each piston head's distance from the centre, or the jaws' turn and how open they are), `on` how bright each glows.
+   */
+  scene: { rings: number[][]; pegs: number[][]; walls: number[][]; arena: [number, number, number] | null; machine?: Machine; bursts?: number[][] };
   events: SimEvent[];
   doneAt: number | null;
   winner: number | null;
@@ -76,6 +82,9 @@ const STEPS = 8;
 /** Seconds a ball may sit still before it's kicked loose. */
 export const STUCK_AFTER = 0.5;
 const RACE_BALL = 20;
+export const CRUSHERS = ["piston-press", "jaw-crusher"] as const;
+const isCrusher = (k: string) => (CRUSHERS as readonly string[]).includes(k);
+type Machine = { kind: "pistons"; angles: number[]; hw: number; ht: number; rest: number; anvil: number } | { kind: "jaws"; ring: number; th: number };
 /** multiply: balls sized so `balls` of them fill the circle. */
 const multiplyRadius = (plan: PhysicsPlan) => Math.max(14, Math.min(40, Math.sqrt((0.5 * (R - 15) ** 2) / int(plan.balls, 150, 60, 250))));
 /** Laps in a race. */
@@ -120,8 +129,309 @@ function ball(x: number, y: number, r: number, colour: number, bounce = 1): Ball
 }
 type Ball = Matter.Body & { colour: number; r: number; landed?: boolean; stillSince?: number; readyAt?: number };
 
+// --- The crushers (Thomas, 2026-11-30) ------------------------------------
+// Ported from the samples he approved (piston-slow.mp4, jaw-crusher.mp4), scaled to this arena.
+
+const CRUSH_BALL = 12;
+/** Every ball keeps this speed (px per 16.7 ms); there's no gravity in a crusher. */
+const CRUSH_SPEED = 10;
+/** Six pistons round the rim; each presses slowly, carrying the balls in front of it into a striped block. */
+const PISTONS = { n: 6, hw: 140, ht: 32, rest: R - 28, anvil: R - 235, period: 1.4 };
+/**
+ * Where each part of a press ends, as a share of the period: a slow 0.6 s push, a 0.2 s squeeze, a 0.55 s pull back,
+ * and hardly a pause, so the presses stay as slow as the sample he liked while there are more of them.
+ */
+const PRESS = 0.43;
+/** Below this many balls, new ones are aimed at the next chamber to press. */
+const CHAIN_UNTIL = 16;
+const HOLD = 0.57;
+const BACK = 0.96;
+/** Two rings that meet at the hub, each two half-rings hinged there, that open and snap shut while the whole thing turns. */
+const JAWS = { ring: 155, th: 24, segs: 16, open: 1.0, period: 2.0, turn: 0.55 };
+/** A crusher's goal: how many balls one ball becomes. */
+export const crusherTarget = (plan: PhysicsPlan) => int(plan.balls, 200, 100, 300);
+
+function simulateCrusher(plan: PhysicsPlan, seconds: number, seed: number, tempo: number, fps: number): SimResult {
+  const rand = rng(seed * 7919 + 13);
+  const engine = Matter.Engine.create({ positionIterations: 10, velocityIterations: 10 });
+  engine.gravity.y = 0;
+  const world = engine.world;
+  const target = crusherTarget(plan);
+  const arena = ringBody(R, 0, 0, 30);
+  Matter.Composite.add(world, arena);
+  const bursts: number[][] = [];
+  const scene: SimResult["scene"] = { rings: [], pegs: [], walls: [], arena: [CX, CY, R], bursts };
+  const events: SimEvent[] = [];
+  const frames: SimFrame[] = [];
+  const balls: (Ball & { gen: number; trapped?: number })[] = [];
+  const colours = (PALETTES[plan.palette ?? "neon"] ?? PALETTES.neon).colors.length;
+  const steps = 3;
+  const dt = 1 / fps / steps;
+  const inner = R - 15 - CRUSH_BALL - 1;
+  let t = 0;
+  let doneAt: number | null = null;
+  let doneCount = 0;
+  let spawned = 0;
+  const add = (x: number, y: number, gen: number, angle: number, colour = gen % colours) => {
+    const b = Object.assign(ball(x, y, CRUSH_BALL, colour), { gen });
+    Matter.Body.setVelocity(b, { x: Math.cos(angle) * speed, y: Math.sin(angle) * speed });
+    balls.push(b);
+    Matter.Composite.add(world, b);
+    return b;
+  };
+  const remove = (b: (typeof balls)[number]) => {
+    Matter.Composite.remove(world, b);
+    balls.splice(balls.indexOf(b), 1);
+    bursts.push([frames.length, Math.round(b.position.x), Math.round(b.position.y), b.colour]);
+  };
+  const machineBodies = new Set<Matter.Body>([arena]);
+  const lastHit = new Map<number, number>();
+  // A note when a ball hits the rim or the machine; ball against ball stays quiet, or 300 balls would be noise.
+  Matter.Events.on(engine, "collisionStart", (e) => {
+    for (const pair of e.pairs) {
+      const a = pair.bodyA.parent;
+      const b = pair.bodyB.parent;
+      const mover = (machineBodies.has(a) ? b : machineBodies.has(b) ? a : null) as Ball | null;
+      if (!mover || machineBodies.has(mover)) continue;
+      if ((lastHit.get(mover.id) ?? -1) > t - 0.04) continue;
+      lastHit.set(mover.id, t);
+      events.push({ t, kind: "hit", strength: 0.5 });
+    }
+  });
+
+  type Piston = { a: number; ux: number; uy: number; head: Matter.Body; pos: number; phase: number; hit: number; pending: { along: number; across: number; gen: number }[] };
+  const pistons: Piston[] = [];
+  const jaws: { side: number; half: number; segs: Matter.Body[] }[] = [];
+  let theta = 0;
+  let phi = JAWS.open;
+  let closed = false;
+  // Thomas wanted the pistons slow ("make the pistons slower moving"), so a faster piston run moves the balls faster
+  // instead and its presses barely speed up.
+  const period = plan.kind === "piston-press" ? PISTONS.period / Math.min(tempo, 1) : JAWS.period / tempo;
+  const speed = plan.kind === "piston-press" ? 12 * clamp(tempo, 0.7, 1.5) : CRUSH_SPEED;
+
+  if (plan.kind === "piston-press") {
+    const { n, hw, ht, rest, anvil } = PISTONS;
+    // None points straight up, so no shaft reaches the counter above the circle.
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * Math.PI * 2;
+      const ux = Math.cos(a);
+      const uy = Math.sin(a);
+      const block = Matter.Bodies.rectangle(CX + ux * (anvil - ht / 2), CY + uy * (anvil - ht / 2), hw + 28, ht, { isStatic: true, angle: a + Math.PI / 2, restitution: 1, friction: 0 });
+      const head = Matter.Bodies.rectangle(CX + ux * (rest + ht / 2), CY + uy * (rest + ht / 2), hw, ht, { isStatic: true, angle: a + Math.PI / 2, restitution: 1, friction: 0 });
+      Matter.Composite.add(world, [block, head]);
+      machineBodies.add(block).add(head);
+      pistons.push({ a, ux, uy, head, pos: rest, phase: ((i / n + 0.3 + rand() * 0.1) * period), hit: 0, pending: [] });
+    }
+    // The first ball starts in the first piston's chamber, heading for the block, and the press starts at 0.3 s:
+    // the first crush is the hook.
+    pistons[0]!.phase = period - 0.3;
+    add(CX + PISTONS.anvil + 35, CY + (rand() - 0.5) * 30, 0, Math.PI);
+    scene.machine = { kind: "pistons", angles: pistons.map((p) => p.a), hw, ht, rest, anvil };
+  } else {
+    const { ring, th, segs } = JAWS;
+    for (const side of [1, -1])
+      for (const half of [1, -1]) {
+        const parts = Array.from({ length: segs }, () => Matter.Bodies.rectangle(0, 0, (Math.PI * ring) / segs + 6, th, { isStatic: true, restitution: 1, friction: 0 }));
+        Matter.Composite.add(world, parts);
+        for (const s of parts) machineBodies.add(s);
+        jaws.push({ side, half, segs: parts });
+      }
+    // One ball in the right ring; the jaws are already closing, so the first bite is the hook.
+    add(CX + ring, CY + 10, 0, -Math.PI / 2 + (rand() - 0.5) * 0.4);
+    scene.machine = { kind: "jaws", ring, th };
+  }
+  // The jaws start mid-close, so the first bite lands at 0.15 s, before the first ball can leave its ring.
+  const machineStart = plan.kind === "jaw-crusher" ? 0.72 * period - 0.15 : 0;
+
+  const setHead = (p: Piston, d: number) => {
+    p.pos = d;
+    Matter.Body.setPosition(p.head, { x: CX + p.ux * (d + PISTONS.ht / 2), y: CY + p.uy * (d + PISTONS.ht / 2) });
+  };
+  const local = (p: Piston, b: Ball) => {
+    const dx = b.position.x - CX;
+    const dy = b.position.y - CY;
+    return { along: dx * p.ux + dy * p.uy, across: -dx * p.uy + dy * p.ux };
+  };
+  const { hw, rest, anvil } = PISTONS;
+  // The head carries every ball in front of it down the chamber into the block.
+  const squeeze = (p: Piston, i: number) => {
+    for (const b of balls) {
+      const l = local(p, b);
+      if (Math.abs(l.across) < hw / 2 && (b.trapped === i || l.along > p.pos - CRUSH_BALL - 3) && l.along > anvil - CRUSH_BALL - 24 && l.along < p.pos + CRUSH_BALL + 4) {
+        b.trapped = i;
+        const along = Math.max(anvil + CRUSH_BALL, Math.min(l.along, p.pos - CRUSH_BALL));
+        Matter.Body.setPosition(b, { x: CX + p.ux * along - p.uy * l.across, y: CY + p.uy * along + p.ux * l.across });
+        Matter.Body.setVelocity(b, { x: 0, y: 0 });
+      }
+    }
+  };
+  const crush = (p: Piston) => {
+    let n = 0;
+    for (const b of [...balls]) {
+      const l = local(p, b);
+      if (Math.abs(l.across) < hw / 2 + CRUSH_BALL * 0.3 && l.along > anvil - CRUSH_BALL - 24 && l.along < p.pos + CRUSH_BALL + 4) {
+        remove(b);
+        p.pending.push({ along: clamp(l.along, anvil + CRUSH_BALL + 4, rest - CRUSH_BALL - 4), across: l.across, gen: b.gen });
+        p.hit = 1;
+        n++;
+      }
+    }
+    if (n) events.push({ t, kind: "crush", strength: Math.min(1, 0.5 + 0.1 * n) });
+  };
+  // Two balls come out of each crushed one, once the head has pulled back past where it was.
+  const release = (p: Piston) => {
+    for (const q of [...p.pending]) {
+      if (p.pos <= q.along + CRUSH_BALL + PISTONS.ht) continue;
+      p.pending.splice(p.pending.indexOf(q), 1);
+      for (const s of [-1, 1]) {
+        const across = q.across + s * CRUSH_BALL * 1.1;
+        const x = CX + p.ux * q.along - p.uy * across;
+        const y = CY + p.uy * q.along + p.ux * across;
+        // While there are only a few, each new ball heads for the chamber that will be pressing when it gets there, so
+        // the start is a chain reaction rather than one or two balls wandering for long seconds (the first try took
+        // 10 s to make 4). After that it's left to chance, and the count climbs from how full the circle is.
+        // Aimed at the block's face, so it runs down the chamber in front of the head, not across it.
+        const mid = PISTONS.anvil + 30;
+        let n = pistons[(pistons.indexOf(p) + s + pistons.length) % pistons.length]!;
+        if (balls.length < CHAIN_UNTIL) {
+          let best = Infinity;
+          for (const o of pistons) {
+            if (o === p) continue;
+            const travel = Math.hypot(CX + o.ux * mid - x, CY + o.uy * mid - y) / (speed * 60);
+            const at = ((t + travel + o.phase) % period) / period;
+            const off = Math.abs(at - 0.15) + (o === n ? 0 : 0.01);
+            if (off < best) (best = off), (n = o);
+          }
+        }
+        const ang = Math.atan2(CY + n.uy * mid - y, CX + n.ux * mid - x) + (rand() - 0.5) * 0.2;
+        add(x, y, q.gen + 1, ang, spawned++ % colours);
+      }
+      events.push({ t, kind: "spawn", strength: 0.6 });
+    }
+  };
+  const count = () => balls.length + 2 * pistons.reduce((n, p) => n + p.pending.length, 0);
+
+  const rot = (x: number, y: number, a: number) => [x * Math.cos(a) - y * Math.sin(a), x * Math.sin(a) + y * Math.cos(a)] as const;
+  const placeJaws = () => {
+    for (const j of jaws) {
+      const open = j.half * j.side * phi;
+      for (let k = 0; k < JAWS.segs; k++) {
+        const ang = (Math.PI * (k + 0.5)) / JAWS.segs;
+        const [x, y] = rot(...rot(j.side * (JAWS.ring + JAWS.ring * Math.cos(ang)), j.half * JAWS.ring * Math.sin(ang), open), theta);
+        Matter.Body.setPosition(j.segs[k]!, { x: CX + x, y: CY + y });
+        Matter.Body.setAngle(j.segs[k]!, Math.atan2(j.half * Math.cos(ang), -j.side * Math.sin(ang)) + open + theta);
+      }
+    }
+  };
+  // A bite: every ball inside either ring becomes two of the next colour.
+  const bite = () => {
+    let n = 0;
+    const centres = [1, -1].map((s) => rot(s * JAWS.ring, 0, theta));
+    for (const b of [...balls]) {
+      for (const [x, y] of centres) {
+        const d = Math.hypot(b.position.x - CX - x, b.position.y - CY - y);
+        if (d >= JAWS.ring - JAWS.th / 2 - CRUSH_BALL * 0.5) continue;
+        remove(b);
+        n++;
+        for (let k = 0; k < 2; k++) {
+          const ang = rand() * Math.PI * 2;
+          add(CX + x + (b.position.x - CX - x) * 0.6 + Math.cos(ang) * CRUSH_BALL * 1.6, CY + y + (b.position.y - CY - y) * 0.6 + Math.sin(ang) * CRUSH_BALL * 1.6, b.gen + 1, ang);
+        }
+        break;
+      }
+    }
+    if (n) events.push({ t, kind: "crush", strength: Math.min(1, 0.5 + 0.02 * n) }, { t, kind: "spawn", strength: 0.7 });
+  };
+  if (jaws.length) placeJaws();
+
+  const total = Math.round(seconds * fps);
+  for (let f = 0; f < total; f++) {
+    for (let s = 0; s < steps; s++) {
+      t += dt;
+      if (pistons.length) {
+        pistons.forEach((p, i) => {
+          if (doneAt != null) {
+            // Finished: every piston pulls back and rests, and what it crushed still comes out.
+            setHead(p, Math.min(rest, p.pos + 300 * dt));
+            release(p);
+          } else {
+            const ph = ((t + p.phase) % period) / period;
+            if (ph < PRESS) {
+              const k = ph / PRESS;
+              setHead(p, rest - (rest - anvil) * k * k * (3 - 2 * k));
+              squeeze(p, i);
+            } else if (ph < HOLD) {
+              setHead(p, anvil);
+              crush(p);
+            } else if (ph < BACK) {
+              const k = (ph - HOLD) / (BACK - HOLD);
+              setHead(p, anvil + (rest - anvil) * k * k * (3 - 2 * k));
+              release(p);
+            } else setHead(p, rest);
+          }
+          if (p.pos > anvil + 2 * CRUSH_BALL + 6)
+            for (const b of balls) if (b.trapped === i && (doneAt != null || ((t + p.phase) % period) / period >= PRESS)) {
+              // Anything it carried but didn't crush goes free.
+              b.trapped = undefined;
+              Matter.Body.setVelocity(b, { x: -p.ux * speed, y: -p.uy * speed });
+            }
+          p.hit = Math.max(0, p.hit - dt * 4);
+        });
+      } else {
+        const ph = ((t + machineStart) % period) / period;
+        theta += JAWS.turn * tempo * dt;
+        if (doneAt != null) phi = Math.min(JAWS.open, phi + dt * 2);
+        else if (ph < 0.55) phi = JAWS.open;
+        else if (ph < 0.72) phi = JAWS.open * (1 - ((ph - 0.55) / 0.17) ** 2);
+        else if (ph < 0.85) phi = 0;
+        else phi = (JAWS.open * (ph - 0.85)) / 0.15;
+        if (doneAt == null && phi === 0 && !closed) {
+          closed = true;
+          bite();
+        }
+        if (phi > 0) closed = false;
+        placeJaws();
+      }
+      for (const b of balls) {
+        if (b.trapped != null) continue;
+        const v = Matter.Body.getSpeed(b) || 1;
+        Matter.Body.setVelocity(b, { x: (b.velocity.x / v) * speed, y: (b.velocity.y / v) * speed });
+      }
+      Matter.Engine.update(engine, dt * 1000);
+      if (doneAt == null) pistons.forEach((p, i) => ((t + p.phase) % period) / period < PRESS && squeeze(p, i));
+      // Nothing leaves the circle: a ball past the rim is put back and bounced inward.
+      for (const b of balls) {
+        const dx = b.position.x - CX;
+        const dy = b.position.y - CY;
+        const d = Math.hypot(dx, dy);
+        if (d <= inner) continue;
+        const nx = dx / d;
+        const ny = dy / d;
+        Matter.Body.setPosition(b, { x: CX + nx * (inner - 1), y: CY + ny * (inner - 1) });
+        const vn = b.velocity.x * nx + b.velocity.y * ny;
+        if (vn > 0) Matter.Body.setVelocity(b, { x: b.velocity.x - 2 * vn * nx, y: b.velocity.y - 2 * vn * ny });
+      }
+      if (doneAt == null && count() >= target) {
+        doneAt = t;
+        doneCount = count();
+        events.push({ t, kind: "done", strength: 1 });
+      }
+    }
+    frames.push({
+      b: balls.flatMap((b) => [Math.round(b.position.x), Math.round(b.position.y), b.r, b.colour]),
+      a: pistons.length ? pistons.map((p) => Math.round(p.pos)) : [Math.round(theta * 1000) / 1000, Math.round(phi * 1000) / 1000],
+      on: pistons.length ? pistons.map((p) => Math.round(p.hit * 100) / 100) : [closed ? 1 : 0],
+      n: doneAt == null ? count() : doneCount,
+    });
+  }
+  Matter.Engine.clear(engine);
+  return { plan, seconds, fps, frames, scene, events, doneAt, winner: null, tempo, kicks: 0 };
+}
+
 /** Runs a plan for `seconds` and records every frame, collision and the finish. */
 export function simulate(plan: PhysicsPlan, seconds: number, seed = 1, tempo = 1, fps = 30): SimResult {
+  if (isCrusher(plan.kind)) return simulateCrusher(plan, seconds, seed, tempo, fps);
   const rand = rng(seed * 7919 + 13);
   const engine = Matter.Engine.create({ positionIterations: 10, velocityIterations: 10 });
   engine.gravity.y = 1;
@@ -366,9 +676,10 @@ export function physicsProblems(plan: PhysicsPlan | null): string[] {
   range(plan.rings, 3, 14, "rings");
   range(plan.gap, 18, 70, "gap");
   if (plan.kind === "multiply") range(plan.balls, 60, 250, "balls");
+  else if (isCrusher(plan.kind)) range(plan.balls, 100, 300, "balls");
   else range(plan.balls, 1, 4, "balls");
   if (plan.counter != null && (typeof plan.counter !== "string" || !plan.counter.includes("{n}") || plan.counter.length > 24)) p.push('counter is short text with {n} in it, like "{n} RINGS LEFT" (at most 24 characters).');
-  else if (typeof plan.counter === "string" && plan.kind !== "race" && !counterFits(plan.kind, plan.counter)) p.push(`counter names what {n} counts in ${plan.kind}: ${{ "escape-rings": '"{n} RINGS LEFT"', "growing-ball": '"{n} BOUNCES"', multiply: '"{n}% FULL"' }[plan.kind]}; {n} is never anything else.`);
+  else if (typeof plan.counter === "string" && plan.kind !== "race" && !counterFits(plan.kind, plan.counter)) p.push(`counter names what {n} counts in ${plan.kind}: ${{ "escape-rings": '"{n} RINGS LEFT"', "growing-ball": '"{n} BOUNCES"', multiply: '"{n}% FULL"', "piston-press": '"{n} BALLS"', "jaw-crusher": '"{n} BALLS"' }[plan.kind]}; {n} is never anything else.`);
   return p;
 }
 
@@ -396,6 +707,12 @@ export function tuneRun(plan: PhysicsPlan, seconds: number, tries = 24): { run: 
   return { run: null, problem: at == null ? `the ${plan.kind} never finished in ${seconds.toFixed(0)} s` : `the ${plan.kind} finished at ${at.toFixed(1)} s of ${seconds.toFixed(0)} s at best` };
 }
 
+/** The goal a crusher's words on screen bet on: the first number from 100 to 300 in them, or null. */
+export function crusherGoal(shots: Pick<Shot, "onScreenText">[]): number | null {
+  for (const s of shots) for (const m of (s.onScreenText ?? "").matchAll(/\d+/g)) if (Number(m[0]) >= 100 && Number(m[0]) <= 300) return Number(m[0]);
+  return null;
+}
+
 /** Claude's plan, asked again with what was wrong, then tuned by running it. */
 export async function physicsPlan(shots: Shot[], story: string, seconds: number, ask: Ask, log?: (m: string) => void, scene?: string | null): Promise<{ plan: PhysicsPlan | null; run: SimResult | null; problems: string[] }> {
   let problems: string[] = [];
@@ -413,6 +730,9 @@ export async function physicsPlan(shots: Shot[], story: string, seconds: number,
     problems = physicsProblems(plan);
     // A scene Thomas asked for by hand is the only one allowed.
     if (scene && plan && plan.kind !== scene) problems.push(`This Reel's scene is set to ${scene}; use it, not ${plan.kind}.`);
+    // A crusher's goal is the number its hook bets on ("CAN 1 BALL BECOME 200?"), so the finish pays it off.
+    const goal = crusherGoal(shots);
+    if (plan && isCrusher(plan.kind) && goal != null && Number(plan.balls) !== goal) problems.push(`The words on screen bet on ${goal} balls; set balls to ${goal}.`);
     if (!problems.length) {
       const tuned = tuneRun(plan!, seconds);
       if (tuned.run) {
@@ -448,6 +768,10 @@ export function physicsStory(run: SimResult): string {
       return "A ball bounces inside a circle and grows a little with every bounce, with a counter counting the bounces, until it nearly fills the circle and the counter says how many bounces it took.";
     case "multiply":
       return "Balls bounce inside a circle and multiply as they go, with a counter showing how full the circle is, until it is full.";
+    case "piston-press":
+      return `One ball bounces inside a circle ringed by six slow pistons. Each piston pushes the balls in front of it into a striped block and crushes them, and two new balls pop out of every crushed one, so the count keeps doubling while the counter counts the balls, until it passes ${crusherTarget(p)} and the screen says how many.`;
+    case "jaw-crusher":
+      return `One ball bounces inside a circle around a turning crusher: two rings joined at the middle that open like jaws and snap shut. Every ball caught inside a ring when it bites turns into two of a new colour, so the count keeps doubling while the counter counts the balls, until it passes ${crusherTarget(p)} and the screen says how many.`;
   }
 }
 
@@ -484,6 +808,19 @@ export function collisionAudio(run: SimResult, rate = 44100): Buffer {
       out[start + i]! += amp * lp * Math.exp(-i / (rate * 0.12));
     }
   };
+  // Grit: raw noise in short, uneven grains, falling off fast.
+  const crunch = (at: number, amp: number) => {
+    const start = Math.floor(at * rate);
+    let hold = 0;
+    let v = 0;
+    for (let i = 0; i < Math.min(n - start, rate * 0.18); i++) {
+      if (hold-- <= 0) {
+        v = noise() * 2 - 1;
+        hold = 2 + Math.floor(noise() * 6);
+      }
+      out[start + i]! += amp * v * Math.exp(-i / (rate * 0.035)) * (0.6 + 0.4 * noise());
+    }
+  };
   let k = 0;
   let lastAt = -1;
   for (const e of run.events) {
@@ -495,6 +832,11 @@ export function collisionAudio(run: SimResult, rate = 44100): Buffer {
       const note = chord[k % chord.length]! + Math.round(lift);
       tone(e.t, hz(note), 0.16 + 0.14 * e.strength, 0.22);
       k++;
+    } else if (e.kind === "crush") {
+      // A crunch: a low thud under a short, gritty burst, louder the more it crushed.
+      tone(e.t, 55, 0.35 * e.strength, 0.09, 0.6);
+      tone(e.t, 110, 0.12 * e.strength, 0.05, 0.8);
+      crunch(e.t, 0.55 * e.strength);
     } else if (e.kind === "break") {
       const chord = CHORDS[Math.floor(k / 8) % CHORDS.length]!;
       for (const m of chord) tone(e.t, hz(m - 12), 0.09, 0.5, 0.2);
@@ -524,7 +866,7 @@ export function collisionAudio(run: SimResult, rate = 44100): Buffer {
 }
 
 /** What a scene's counter counts; a custom counter must name it, so it never reads "GEN 42 OF 10" for a fill percentage. */
-const COUNTS: Record<PhysicsPlan["kind"], RegExp> = { "escape-rings": /\{n\}\s*RINGS?\b/i, "growing-ball": /\{n\}\s*BOUNCES?\b/i, multiply: /\{n\}\s*%/, race: /$^/ };
+const COUNTS: Record<PhysicsPlan["kind"], RegExp> = { "escape-rings": /\{n\}\s*RINGS?\b/i, "growing-ball": /\{n\}\s*BOUNCES?\b/i, multiply: /\{n\}\s*%/, race: /$^/, "piston-press": /\{n\}\s*BALLS?\b/i, "jaw-crusher": /\{n\}\s*BALLS?\b/i };
 export const counterFits = (kind: PhysicsPlan["kind"], counter: string) => COUNTS[kind].test(counter);
 
 /** The counter's words for a frame. */
@@ -535,11 +877,11 @@ export function counterText(plan: PhysicsPlan, n: number, winner: number | null,
     const names = COLOUR_NAMES[plan.palette ?? "neon"] ?? COLOUR_NAMES.neon;
     return `${names[winner] ?? "?"} WINS!`;
   }
-  if (done) return plan.kind === "escape-rings" ? "FREE!" : plan.kind === "growing-ball" ? `FULL IN ${n} BOUNCES!` : "FULL!";
-  const fallback = { "escape-rings": "{n} RINGS LEFT", "growing-ball": "{n} BOUNCES", multiply: "{n}% FULL", race: "" }[plan.kind];
+  if (done) return plan.kind === "escape-rings" ? "FREE!" : plan.kind === "growing-ball" ? `FULL IN ${n} BOUNCES!` : isCrusher(plan.kind) ? `${n} BALLS!` : "FULL!";
+  const fallback = { "escape-rings": "{n} RINGS LEFT", "growing-ball": "{n} BOUNCES", multiply: "{n}% FULL", race: "", "piston-press": "{n} BALLS", "jaw-crusher": "{n} BALLS" }[plan.kind];
   const text = (plan.counter && counterFits(plan.kind, plan.counter) ? plan.counter : fallback).replace("{n}", String(n)).toUpperCase();
   // "1 BOUNCES" (test run 44846881822): one of anything is singular.
-  return n === 1 ? text.replace(/\b1 (BOUNCE|RING)S\b/, "1 $1") : text;
+  return n === 1 ? text.replace(/\b1 (BOUNCE|RING|BALL)S\b/, "1 $1") : text;
 }
 
 /** The browser code that draws a recorded run (data in window.PHYS); it draws into canvas#phys. */
@@ -547,32 +889,50 @@ export function physicsRuntime(run: SimResult): string {
   const pal = PALETTES[run.plan.palette ?? "neon"] ?? PALETTES.neon;
   const doneFrame = run.doneAt == null ? Infinity : Math.floor(run.doneAt * run.fps);
   const counters = run.frames.map((f, i) => counterText(run.plan, f.n, i >= doneFrame ? run.winner : null, i >= doneFrame));
-  const data = { fps: run.fps, frames: run.frames.map((f) => [f.b, f.a, f.on]), scene: run.scene, pal, counters, kind: run.plan.kind, doneFrame: Number.isFinite(doneFrame) ? doneFrame : -1 };
+  // A crusher's balls come and go, so a ball's place in the list changes: no trails there, or they'd join different balls.
+  const data = { fps: run.fps, frames: run.frames.map((f) => [f.b, f.a, f.on]), scene: run.scene, pal, counters, kind: run.plan.kind, doneFrame: Number.isFinite(doneFrame) ? doneFrame : -1, trails: !isCrusher(run.plan.kind) };
   return `window.PHYS=${JSON.stringify(data).replace(/</g, "\\u003c")};
 (function(){
 const P=window.PHYS, c=document.getElementById('phys'), g=c.getContext('2d');
-const CX=${CX}, CY=${CY};
+const CX=${CX}, CY=${CY}, R=${R}, M=P.scene.machine;
 const col=(i)=>P.pal.colors[i%P.pal.colors.length];
 function frame(k){ return P.frames[Math.max(0,Math.min(P.frames.length-1,k))]; }
 function draw(k, alpha){
   const [b,a,on]=frame(k);
   g.globalAlpha=alpha;
+  // Piston shafts and housings, behind the circle's rim.
+  if(M&&M.kind==='pistons') M.angles.forEach((ang,i)=>{ const pos=a[i]; g.save(); g.translate(CX,CY); g.rotate(ang);
+    g.fillStyle='#5b6178'; g.fillRect(pos+M.ht,-15,R+50-pos-M.ht,30); g.fillStyle='#2d3142'; g.fillRect(R+10,-38,50,76); g.restore(); });
   // Rings: thick neon arcs with their gap.
   P.scene.rings.forEach((r,i)=>{ if(!on[i]) return; const [rad,start,gap]=r; const ang=a[i]||0;
     g.save(); g.shadowColor=col(i); g.shadowBlur=24; g.strokeStyle=col(i); g.lineWidth=12; g.lineCap='round';
     g.beginPath(); g.arc(CX,CY,rad,start+ang+gap,start+ang+Math.PI*2); g.stroke(); g.restore(); });
   if(P.scene.arena){ const [x,y,r]=P.scene.arena; g.save(); g.shadowColor=P.pal.colors[2]; g.shadowBlur=30; g.strokeStyle='rgba(255,255,255,.9)'; g.lineWidth=10; g.beginPath(); g.arc(x,y,r,0,Math.PI*2); g.stroke(); g.restore(); }
+  // Each piston: a striped block and the head that presses into it, glowing on a crush.
+  if(M&&M.kind==='pistons') M.angles.forEach((ang,i)=>{ const pos=a[i], hit=on[i]||0; g.save(); g.translate(CX,CY); g.rotate(ang);
+    g.fillStyle='#3a3f52'; g.fillRect(M.anvil-M.ht,-(M.hw+28)/2,M.ht,M.hw+28);
+    g.fillStyle='#ffd23f'; for(let s=-4;s<4;s++) g.fillRect(M.anvil-8,s*20+4,8,10);
+    g.shadowColor='#fff'; g.shadowBlur=hit*40; g.fillStyle=hit>0.05?'rgb('+Math.round(195+60*hit)+','+Math.round(201+54*hit)+','+Math.round(222+33*hit)+')':'#c3c9de';
+    g.fillRect(pos,-M.hw/2,M.ht,M.hw); g.restore(); });
+  // The jaws: four half-rings hinged at the hub, glowing as they bite.
+  if(M&&M.kind==='jaws'){ const th=a[0], phi=a[1];
+    for(const side of [1,-1]) for(const half of [1,-1]){ g.save(); g.translate(CX,CY); g.rotate(th+half*side*phi); g.strokeStyle='#c3c9de'; g.lineWidth=M.th; g.lineCap='round'; g.shadowColor='#fff'; g.shadowBlur=on[0]?30:10;
+      g.beginPath(); g.arc(side*M.ring,0,M.ring,half>0?0:-Math.PI,half>0?Math.PI:0); g.stroke(); g.restore(); }
+    g.fillStyle='#eef1ff'; g.beginPath(); g.arc(CX,CY,28,0,Math.PI*2); g.fill(); g.fillStyle=P.pal.colors[4%P.pal.colors.length]; g.beginPath(); g.arc(CX,CY,11,0,Math.PI*2); g.fill(); }
   g.fillStyle='rgba(255,255,255,.85)'; for(const [x,y,r] of P.scene.pegs){ g.beginPath(); g.arc(x,y,r,0,Math.PI*2); g.fill(); }
   g.fillStyle='rgba(255,255,255,.75)'; for(const w of P.scene.walls){ g.save(); if(w[4]){ g.translate(w[0]+w[2]/2,w[1]+w[3]/2); g.rotate(w[4]); g.fillRect(-w[2]/2,-w[3]/2,w[2],w[3]); } else g.fillRect(w[0],w[1],w[2],w[3]); g.restore(); }
   // Trails, then balls.
   g.lineCap='round'; g.lineJoin='round';
-  for(let i=0;i<b.length;i+=4){ g.strokeStyle=col(b[i+3]);
+  if(P.trails) for(let i=0;i<b.length;i+=4){ g.strokeStyle=col(b[i+3]);
     for(let back=1;back<=8;back++){ const [p0]=frame(k-back+1), [p1]=frame(k-back); if(p1[i]===undefined||p0[i]===undefined) break;
       if(Math.hypot(p0[i]-p1[i],p0[i+1]-p1[i+1])>120) break;
       g.globalAlpha=alpha*0.32*(1-back/9); g.lineWidth=b[i+2]*1.5*(1-back/12); g.beginPath(); g.moveTo(p0[i],p0[i+1]); g.lineTo(p1[i],p1[i+1]); g.stroke(); } }
   g.globalAlpha=alpha;
   for(let i=0;i<b.length;i+=4){ g.save(); g.shadowColor=col(b[i+3]); g.shadowBlur=26; g.fillStyle=col(b[i+3]); g.beginPath(); g.arc(b[i],b[i+1],b[i+2],0,Math.PI*2); g.fill();
     g.shadowBlur=0; const hr=Math.min(b[i+2]*.28,14); g.fillStyle='rgba(255,255,255,.55)'; g.beginPath(); g.arc(b[i]-b[i+2]*.3,b[i+1]-b[i+2]*.3,hr,0,Math.PI*2); g.fill(); g.restore(); }
+  // Each crushed ball bursts into sparks that fly out and fade over half a second.
+  if(P.scene.bursts) for(const [f,x,y,c] of P.scene.bursts){ const age=k-f; if(age<0||age>14) continue; g.globalAlpha=alpha*(1-age/14); g.fillStyle=col(c);
+    const far=(1-Math.pow(0.9,age*3))*10; for(let j=0;j<12;j++){ const ang=j*0.5236+((f*7+x)%10)*0.3, sp=4+((j*37+f+y)%9); g.beginPath(); g.arc(x+Math.cos(ang)*sp*far,y+Math.sin(ang)*sp*far,4,0,Math.PI*2); g.fill(); } }
   g.globalAlpha=1;
 }
 window.physRender=(t)=>{
