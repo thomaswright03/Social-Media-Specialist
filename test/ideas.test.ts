@@ -58,6 +58,20 @@ describe("stage 2: ideas", () => {
     expect(ad.gate.checks.filter((c) => c.name.includes("is about AI Waste Bot")).every((c) => c.passed)).toBe(true);
   });
 
+  it("keeps a scene asked for by hand (Thomas, 2026-11-30: \"Post 3 more reels with this theme today\")", async () => {
+    const vault = await memoryVault();
+    const prompts: string[] = [];
+    const ask = async (p: string) => (prompts.push(p), p.includes("Answer with only YES") ? "YES" : pitches((i) => `A ball has to break out of ${i + 6} spinning rings with tiny gaps.`));
+    const r = await runIdeas({ vault, products: P, ask, now: () => NOW, format: "satisfying", scene: "escape-rings" });
+    expect(r.choice).toMatchObject({ format: "satisfying", scene: "escape-rings" });
+    expect(prompts[0]).toContain("This Reel's scene is set");
+    expect(prompts[0]).toContain("Every pitch uses this scene and no other");
+    expect((await vault.reelsStarted())[0]?.scene).toBe("escape-rings");
+    // Without one, the Reel picks its own.
+    const free = await runIdeas({ vault, products: P, ask, now: () => new Date(NOW.getTime() + 1000), format: "satisfying" });
+    expect(free.choice.scene).toBeUndefined();
+  });
+
   it("fails entertainment ideas that sell", async () => {
     const vault = await memoryVault();
     const r = await runIdeas({ vault, products: P, ask: async (p) => (p.includes("Answer with only YES") ? "YES" : pitches((i) => `A stick figure tries AI Waste Bot, link in bio, take ${i}.`)), now: () => NOW });

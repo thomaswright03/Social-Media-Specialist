@@ -71,7 +71,7 @@ export async function gateIdeasFormat(x: Ideas | null, choice: Choice, products:
 
 export type IdeasResult = { subject: string; choice: Choice; passed: boolean; finalists: string[]; gate: GateResult; tries: number };
 
-export async function runIdeas(d: { vault: Vault; products: Product[]; ask: (p: string) => Promise<string>; coldAsk?: (p: string) => Promise<string>; log?: (m: string) => void; now?: () => Date; format?: Format; series?: SeriesPick | null; news?: (now: Date) => Promise<NewsItem[]> }): Promise<IdeasResult> {
+export async function runIdeas(d: { vault: Vault; products: Product[]; ask: (p: string) => Promise<string>; coldAsk?: (p: string) => Promise<string>; log?: (m: string) => void; now?: () => Date; format?: Format; series?: SeriesPick | null; scene?: string | null; news?: (now: Date) => Promise<NewsItem[]> }): Promise<IdeasResult> {
   const started = await d.vault.reelsStarted();
   const made: Made[] = started.map((r) => ({ format: r.format as Format, productId: r.productId, at: r.at }));
   let choice = nextFormat(made, d.products);
@@ -79,6 +79,8 @@ export async function runIdeas(d: { vault: Vault; products: Product[]; ask: (p: 
   if (d.format) choice = { format: d.format, product: d.format === "ad" ? nextProduct(made, d.products) : null };
   // A series episode is always a story.
   if (d.series) choice = { format: "story", product: null, series: d.series };
+  // A scene asked for by hand is a satisfying physics Reel.
+  if (d.scene && !d.series) choice = { format: "satisfying", product: null, scene: d.scene };
   // The explainer picks only from the news code gathered; with none, it doesn't run today.
   let news: NewsItem[] = [];
   if (choice.format === "explainer") {
@@ -109,7 +111,7 @@ export async function runIdeas(d: { vault: Vault; products: Product[]; ask: (p: 
         GATE_FAILURES: failures,
       }),
     gate: (x) => gateIdeasFormat(x, choice, d.products, (y) => coldReads(y, d.coldAsk ?? d.ask, choice.format === "ad" ? choice.product : null), news),
-    input: { format: choice.format, productId: choice.product?.id ?? null, product: choice.product?.name ?? null, ...(news.length ? { news } : {}), ...(choice.series ? { series: choice.series } : {}) },
+    input: { format: choice.format, productId: choice.product?.id ?? null, product: choice.product?.name ?? null, ...(news.length ? { news } : {}), ...(choice.series ? { series: choice.series } : {}), ...(choice.scene ? { scene: choice.scene } : {}) },
     // A try is cheap (one call and 9 cold reads) next to a lost day, so 5.
     tries: IDEAS_TRIES,
     log: d.log,

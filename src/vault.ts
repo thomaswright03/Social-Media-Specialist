@@ -340,6 +340,8 @@ export type ReelStarted = {
   news: { n: number; headline: string; publisher: string; url: string; published: string; summary: string }[];
   /** A series episode (src/pipeline/series.ts), or null. */
   series: { id: string; episode: number } | null;
+  /** A physics scene Thomas asked for by hand ("escape-rings"), or null when the Reel picks its own. */
+  scene: string | null;
   at: string;
 };
 
@@ -586,7 +588,7 @@ export class Vault {
     for (const r of rs.rows) {
       const subject = String(r.subject);
       const first = await this.db.execute({ sql: `SELECT "input" FROM "SocialStage" WHERE "stage" = 2 AND "subject" = ? AND "input" IS NOT NULL ORDER BY "createdAt" ASC LIMIT 1`, args: [subject] });
-      let input: { format?: string; productId?: string | null; news?: ReelStarted["news"]; series?: ReelStarted["series"] } = {};
+      let input: { format?: string; productId?: string | null; news?: ReelStarted["news"]; series?: ReelStarted["series"]; scene?: string | null } = {};
       let output: { pitches?: { id?: number; sentence?: string; answer?: string; news?: number[] }[]; finalists?: number[] } = {};
       try {
         input = JSON.parse(String(first.rows[0]?.input ?? "{}"));
@@ -598,7 +600,7 @@ export class Vault {
         .map((id) => output.pitches?.find((p) => p.id === id))
         .filter((p) => p?.sentence)
         .map((p) => ({ sentence: p!.sentence!, answer: p!.answer ?? "", news: p!.news ?? [] }));
-      out.push({ subject, format: input.format ?? "story", productId: input.productId ?? null, finalists: picks.map((p) => p.sentence), picks, news: input.news ?? [], series: input.series?.id && Number.isInteger(input.series.episode) ? { id: input.series.id, episode: input.series.episode } : null, at: iso(r.createdAt) ?? "" });
+      out.push({ subject, format: input.format ?? "story", productId: input.productId ?? null, finalists: picks.map((p) => p.sentence), picks, news: input.news ?? [], series: input.series?.id && Number.isInteger(input.series.episode) ? { id: input.series.id, episode: input.series.episode } : null, scene: typeof input.scene === "string" ? input.scene : null, at: iso(r.createdAt) ?? "" });
     }
     return out;
   }

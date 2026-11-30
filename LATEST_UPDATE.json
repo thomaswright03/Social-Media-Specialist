@@ -1,11 +1,11 @@
 {
-  "date": "November 29, 2026",
-  "summary": "The Night Desk's episode 1 now gets past the script stage and all 3 cold viewers follow the story, but today's tries still failed on one shot each after two redraws. Series episodes now get four redraw rounds instead of two; the check itself is just as strict.",
+  "date": "November 30, 2026",
+  "summary": "Extra Reels can now stick to one physics scene. Three extra spinning-rings escape Reels (the \"3 RINGS LEFT\" kind) are being made today, on top of the daily five.",
   "frontend": [
     "Nothing new on the Vault page."
   ],
   "other": [
-    "SERIES_REDRAW_ROUNDS = 4 for series episodes (27 to 31 shots); other Reels keep 2 (src/pipeline/produce.ts). A shot still fails when 2 of 3 viewers flag it.",
-    "reels.yml's time limit is 80 minutes instead of 60, so four rounds can finish."
+    "reels.yml has a new scene input for extras (escape-rings, growing-ball, multiply, race). The ideas and script prompts name the scene, and the physics plan refuses any other scene.",
+    "YouTube only takes about 10 uploads a day, so the backlog goes up 5 at a time in the afternoon."
   ]
 }

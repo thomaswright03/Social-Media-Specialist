@@ -397,11 +397,11 @@ export function tuneRun(plan: PhysicsPlan, seconds: number, tries = 24): { run: 
 }
 
 /** Claude's plan, asked again with what was wrong, then tuned by running it. */
-export async function physicsPlan(shots: Shot[], story: string, seconds: number, ask: Ask, log?: (m: string) => void): Promise<{ plan: PhysicsPlan | null; run: SimResult | null; problems: string[] }> {
+export async function physicsPlan(shots: Shot[], story: string, seconds: number, ask: Ask, log?: (m: string) => void, scene?: string | null): Promise<{ plan: PhysicsPlan | null; run: SimResult | null; problems: string[] }> {
   let problems: string[] = [];
   let best: { plan: PhysicsPlan | null; run: SimResult | null; problems: string[] } = { plan: null, run: null, problems: ["no answer"] };
   for (let t = 1; t <= PHYSICS_TRIES; t++) {
-    const prompt = stagePrompt(5, { STORY: story, SHOTS: shots.map((s, i) => `${i + 1}. ${s.visual ?? ""}${s.onScreenText ? ` (on screen: ${s.onScreenText})` : ""}`).join("\n"), SECONDS: seconds.toFixed(0), PROBLEMS: problems.length ? `Your last plan was refused: ${problems.join(" ")} Fix that.` : "" }, "physics");
+    const prompt = stagePrompt(5, { STORY: story, SHOTS: shots.map((s, i) => `${i + 1}. ${s.visual ?? ""}${s.onScreenText ? ` (on screen: ${s.onScreenText})` : ""}`).join("\n"), SECONDS: seconds.toFixed(0), PROBLEMS: `${scene ? `The scene is set: use ${scene}. ` : ""}${problems.length ? `Your last plan was refused: ${problems.join(" ")} Fix that.` : ""}`.trim() }, "physics");
     const answer = await ask(prompt).catch((e: Error) => {
       log?.(`Physics plan, try ${t}: the Claude call failed: ${e.message}`);
       return "";
@@ -411,6 +411,8 @@ export async function physicsPlan(shots: Shot[], story: string, seconds: number,
     // test run 44841594624 drew sunset balls (orange, red, gold, purple) under a script that named others.
     const plan = parsed && parsed.kind === "race" ? { ...parsed, palette: "neon" as const } : parsed;
     problems = physicsProblems(plan);
+    // A scene Thomas asked for by hand is the only one allowed.
+    if (scene && plan && plan.kind !== scene) problems.push(`This Reel's scene is set to ${scene}; use it, not ${plan.kind}.`);
     if (!problems.length) {
       const tuned = tuneRun(plan!, seconds);
       if (tuned.run) {

@@ -105,13 +105,13 @@ export function mismatchedShots(detail: string | undefined, total: number): numb
 export const endQuestionText = (line: string | undefined) => (line ?? "").replace(/\[[^\]]*\]/g, " ").replace(/\s+/g, " ").trim();
 
 /** The newest Reel whose script passed stage 4 and that has no passed stage 5. */
-export async function nextToProduce(vault: Vault, subject?: string): Promise<{ subject: string; format: string; series?: SeriesPick | null; script: ScriptOut } | null> {
+export async function nextToProduce(vault: Vault, subject?: string): Promise<{ subject: string; format: string; series?: SeriesPick | null; scene?: string | null; script: ScriptOut } | null> {
   for (const r of await vault.reelsStarted()) {
     if (subject && r.subject !== subject) continue;
     const s = await vault.latestStage(4, { subject: r.subject, passedOnly: true });
     if (!s) continue;
     if (!subject && (await vault.latestStage(5, { subject: r.subject, passedOnly: true }))) continue;
-    return { subject: r.subject, format: r.format, series: r.series, script: s.output as ScriptOut };
+    return { subject: r.subject, format: r.format, series: r.series, scene: r.scene ?? null, script: s.output as ScriptOut };
   }
   return null;
 }
@@ -324,7 +324,7 @@ export async function runProduce(d: {
   const effects: { file: string; at: number; cue: string }[] = [];
   if (USES_PHYSICS[format]) {
     // Satisfying videos are one continuous physics run with its own notes.
-    const ph = await physicsPlan(timed, reel.script.story ?? "", seconds, d.ask, log);
+    const ph = await physicsPlan(timed, reel.script.story ?? "", seconds, d.ask, log, reel.scene ?? null);
     await writeFile(join(d.outDir, "physics.json"), JSON.stringify({ plan: ph.plan, problems: ph.problems, doneAt: ph.run?.doneAt ?? null, tempo: ph.run?.tempo ?? null }, null, 1));
     if (!ph.run) {
       const g = gate([check("The physics plan passed its checks and finishes late in the video", false, ph.problems.slice(0, 4).join(" "))]);

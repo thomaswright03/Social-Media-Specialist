@@ -64,7 +64,7 @@ import { DAILY_FORMATS, LIVE_SERIES, nextFormat, runReel, seriesForSlot } from "
 import { NIGHT_DESK, nextEpisode, SERIES, seriesProgress, type SeriesPick } from "./pipeline/series.ts";
 import { azDayStart, countToday, decideRun, EXTRA_MARK, REELS_TODAY_ROW, type DayCount } from "./schedule.ts";
 import { runProduce } from "./pipeline/produce.ts";
-import { ENTERTAINMENT, isFormat, type Format } from "./pipeline/formats.ts";
+import { ENTERTAINMENT, isFormat, SCENE_TEXT, type Format } from "./pipeline/formats.ts";
 import { syncLatestUpdate } from "./latest-update.ts";
 import { refreshPlatforms } from "./platforms.ts";
 import { Vault } from "./vault.ts";
@@ -195,6 +195,9 @@ async function main() {
       process.exit(2);
     }
     let format: Format = auto ? "explainer" : bySeries ? "story" : (asked as Format);
+    // REEL_SCENE (Thomas, 2026-11-30: "Post 3 more reels with this theme today"): extras keep to one physics scene.
+    const scene = extra && SCENE_TEXT[(process.env.REEL_SCENE ?? "").trim()] ? process.env.REEL_SCENE!.trim() : null;
+    if (scene) log(`This Reel keeps to the ${scene} scene, as asked.`);
     let series: SeriesPick | null = null;
     const vault = connect();
     let today: DayCount | null = null;
@@ -259,6 +262,7 @@ async function main() {
         vault,
         format,
         series,
+        scene,
         products: chosen,
         ask: askClaude,
         produce: (subject) => produce(vault, subject),
@@ -278,7 +282,7 @@ async function main() {
         }
       }
       if (extra)
-        await vault.logAction({ kind: "stage", summary: `${EXTRA_MARK} on top of the day's five (you asked for 5 more physics Reels): ${r.posted ? "posted" : "didn't pass its checks, so nothing was posted"}.`, target: r.subject ?? null, ok: Boolean(r.posted) });
+        await vault.logAction({ kind: "stage", summary: `${EXTRA_MARK} on top of the day's five (you asked for more physics Reels${scene ? `, the ${scene} kind` : ""}): ${r.posted ? "posted" : "didn't pass its checks, so nothing was posted"}.`, target: r.subject ?? null, ok: Boolean(r.posted) });
       if (today) {
         today = { ...today, tries: today.tries + 1, posted: today.posted + (r.posted ? 1 : 0) };
         await saveToday(r.posted ? `Posted a ${format}; today has ${today.posted} of ${today.target}.` : `The ${format} didn't pass its checks; the next hour's run makes another.`, null);
