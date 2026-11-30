@@ -250,6 +250,15 @@ describe("one world the camera flies through (Thomas, 2026-11-20)", async () => 
     expect(html).not.toContain('<div id="scrim">');
   });
 
+  it("keeps a physics run's one-line label inside Instagram's safe area (run 46445342038)", async () => {
+    const { PHYS_LABEL_MAX } = await import("../src/pipeline/compose.ts");
+    const { SAFE } = await import("../src/pipeline/gates.ts");
+    expect(540 + PHYS_LABEL_MAX / 2).toBeLessThanOrEqual(1080 - SAFE.right);
+    expect(540 - PHYS_LABEL_MAX / 2).toBeGreaterThanOrEqual(SAFE.left);
+    const t = timeline([{ start: 0, end: 2 }], [null]);
+    expect(composeHtml(t, [""], [], "window.physRender=()=>''")).toContain(`if(w>${PHYS_LABEL_MAX})`);
+  });
+
   it("ends every Reel on the logo and the website (Thomas, 2026-11-20)", () => {
     const t = timeline([{ start: 0, end: 2 }], [null]);
     for (const html of [composeHtml(t, ["<svg></svg>"]), composeHtml(t, [""], [{ shot: 1, pieces: [{ kind: "title", text: "x" }] }]), composeHtml(t, [""], [], "window.physRender=()=>''")]) {
