@@ -1,11 +1,11 @@
 {
   "date": "November 30, 2026",
-  "summary": "Extra Reels can now stick to one physics scene. Three extra spinning-rings escape Reels (the \"3 RINGS LEFT\" kind) are being made today, on top of the daily five.",
+  "summary": "The first long YouTube video, The Hundred Years' War Part 1, is going up on the channel as a normal video (not a Short), and the Social Media Specialist can now upload long videos you approve.",
   "frontend": [
-    "Nothing new on the Vault page."
+    "Nothing new on the Vault page. The upload shows on the History like every other post."
   ],
   "other": [
-    "reels.yml has a new scene input for extras (escape-rings, growing-ball, multiply, race). The ideas and script prompts name the scene, and the physics plan refuses any other scene.",
-    "YouTube only takes about 10 uploads a day, so the backlog goes up 5 at a time in the afternoon."
+    "New command youtube-video: it lists the long videos in posts/youtube, and \"go: <id>\" uploads one, once, as a public video in Education.",
+    "The Hundred Years' War Part 1 pilot (5 min 40 s) is the first one."
   ]
 }

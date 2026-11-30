@@ -19,6 +19,10 @@ The one other way in is `youtube-backfill` (Thomas, 2026-11-21: "all the reels t
 be uploaded and posted as youtube shorts"): Reels already public on Instagram, only when run with "go", each once, at most "max: N" a run (Thomas, 2026-11-29: "without hitting its post limit"); an upload-limit refusal leaves the rest for the next run. Keep the tests for this passing.
 "test: <id>" uploads just that one Reel even while YouTube is off (Thomas, 2026-11-27, chose "Test one Short now"
 after Google's reply said public uploads may not need the audit any more).
+Long videos for the channel (Thomas, 2026-11-30, on the Hundred Years' War pilot: "its good to post on youtube as a
+video not a short") go through `youtube-video` only: a video he approved, committed to `posts/youtube/` with an entry
+in `videos.json`, uploaded as a normal public video only when run with "go: <id>", each once, logged
+(`src/youtube-video.ts`).
 The other is `page-repost` (Thomas, 2026-11-28: "Do a repost of all facebook posts that were posted more than 48 hours
 ago from this moment right now."): the Page's own Reels from before the cutoff, which stayed hidden while the Meta app
 was in Development mode, posted again on the Page only, only when run with "go", each once (`src/page-repost.ts`).
