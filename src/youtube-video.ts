@@ -6,6 +6,7 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { Vault } from "./vault.ts";
+import { UPLOAD_LIMIT } from "./youtube-backfill.ts";
 import type { YouTubeClient } from "./youtube.ts";
 
 export type LongVideo = { id: string; file: string; title: string; description: string; tags: string[]; categoryId?: string };
@@ -39,7 +40,8 @@ export async function uploadLongVideo(d: { vault: Vault; yt: YouTubeClient; log:
   const read = d.readBytes ?? (async (p: string) => new Uint8Array(await readFile(p)));
   const videos = parseVideos(JSON.parse(Buffer.from(await read(join(dir, "videos.json"))).toString("utf8")));
   const actions = await d.vault.actions(5000);
-  const done = new Set(actions.filter((a) => (a.kind === "posted" || a.kind === "post_failed") && a.target?.startsWith("yt-video:")).map((a) => a.target!));
+  // A refusal for YouTube's upload limit sent nothing, so it doesn't count: that video can go on a later run.
+  const done = new Set(actions.filter((a) => a.target?.startsWith("yt-video:") && (a.kind === "posted" || (a.kind === "post_failed" && !UPLOAD_LIMIT.test(a.detail ?? "")))).map((a) => a.target!));
   const result: VideoResult = { listed: videos.map((video) => ({ video, done: done.has(videoTarget(video.id)) })), uploaded: null, error: null };
   for (const l of result.listed) d.log(`  ${l.video.id}  ${l.done ? "already sent" : "waiting"}  "${l.video.title}"`);
   const id = goId(d.arg);
@@ -69,8 +71,9 @@ export async function uploadLongVideo(d: { vault: Vault; yt: YouTubeClient; log:
   } catch (err) {
     const error = err instanceof Error ? err.message : String(err);
     result.error = error;
-    d.log(`YouTube refused "${v.title}": ${error}`);
-    await d.vault.logAction({ kind: "post_failed", summary: `Tried to post the long video "${v.title.slice(0, 80)}" to YouTube; it was refused, and it won't be tried again on its own.`, detail: error.slice(0, 500), target: videoTarget(v.id), ok: false }, d.now);
+    const limit = UPLOAD_LIMIT.test(error);
+    d.log(`YouTube refused "${v.title}": ${error}${limit ? " Nothing went up; run it again once the channel's upload limit resets." : ""}`);
+    await d.vault.logAction({ kind: "post_failed", summary: limit ? `Tried to post the long video "${v.title.slice(0, 80)}" to YouTube; the channel hit its upload limit, so nothing went up and it can be run again later.` : `Tried to post the long video "${v.title.slice(0, 80)}" to YouTube; it was refused, and it won't be tried again on its own.`, detail: error.slice(0, 500), target: videoTarget(v.id), ok: false }, d.now);
   }
   return result;
 }

@@ -13,7 +13,7 @@ async function memoryVault(): Promise<Vault> {
   return vault;
 }
 const files = (list: unknown) => async (p: string) => new TextEncoder().encode(p.endsWith("videos.json") ? JSON.stringify(list) : `BYTES:${p}`);
-const fakeYt = (fail = false) => {
+const fakeYt = (fail: false | string = false) => {
   const calls: { bytes: string; title: string; categoryId?: string }[] = [];
   const client: YouTubeClient = {
     channel: async () => ({ id: "UC", title: "W", handle: null, subscribers: 0, videos: 0 }),
@@ -21,7 +21,7 @@ const fakeYt = (fail = false) => {
       throw new Error("never a Short");
     },
     async uploadVideo(video, meta) {
-      if (fail) throw new YouTubeError("quotaExceeded", 403);
+      if (fail) throw new YouTubeError(fail, 403);
       calls.push({ bytes: Buffer.from(video).toString(), title: meta.title, categoryId: meta.categoryId });
       return { videoId: "v1", url: "https://www.youtube.com/watch?v=v1", privacy: "public" };
     },
@@ -61,9 +61,9 @@ describe("long YouTube videos", () => {
 
   it("logs a refusal and never retries it, and the Vault's Pause stops it", async () => {
     const vault = await memoryVault();
-    const bad = fakeYt(true);
+    const bad = fakeYt("The video file is broken.");
     const r = await uploadLongVideo({ vault, yt: bad.client, log: () => {}, arg: "go: hundred-years-war-1", readBytes: files([ENTRY]), now: NOW });
-    expect(r.error).toMatch(/quota/);
+    expect(r.error).toMatch(/broken/);
     expect((await vault.actions())[0]).toMatchObject({ kind: "post_failed", ok: false });
     const good = fakeYt();
     await uploadLongVideo({ vault, yt: good.client, log: () => {}, arg: "go: hundred-years-war-1", readBytes: files([ENTRY]), now: NOW });
@@ -74,6 +74,17 @@ describe("long YouTube videos", () => {
     const y = fakeYt();
     await uploadLongVideo({ vault: v2, yt: y.client, log: () => {}, arg: "go: hundred-years-war-1", readBytes: files([ENTRY]), now: NOW });
     expect(y.calls).toHaveLength(0);
+  });
+
+  it("lets a video refused for the channel's upload limit go on a later run, since nothing went up", async () => {
+    const vault = await memoryVault();
+    const full = fakeYt("YouTube didn't start the upload: The user has exceeded the number of videos they may upload.");
+    await uploadLongVideo({ vault, yt: full.client, log: () => {}, arg: "go: hundred-years-war-1", readBytes: files([ENTRY]), now: NOW });
+    expect((await vault.actions())[0]).toMatchObject({ kind: "post_failed", ok: false });
+    const later = fakeYt();
+    const r = await uploadLongVideo({ vault, yt: later.client, log: () => {}, arg: "go: hundred-years-war-1", readBytes: files([ENTRY]), now: NOW });
+    expect(r.uploaded).toBe("https://www.youtube.com/watch?v=v1");
+    expect(later.calls).toHaveLength(1);
   });
 
   it("sends a long video as public, Education, with no #Shorts, and gives the watch link", async () => {
