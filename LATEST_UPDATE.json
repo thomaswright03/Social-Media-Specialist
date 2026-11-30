@@ -1,12 +1,11 @@
 {
   "date": "November 30, 2026",
-  "summary": "Extra Reels can now stick to one physics scene, and physics Reels no longer carry the Wright AI Solutions header at the top, so they read as entertainment rather than ads.",
+  "summary": "Physics Reels whose top line was long no longer get refused at the last check: the line now shrinks to fit inside Instagram's safe area. Physics Reels also no longer carry the brand header.",
   "frontend": [
     "Nothing new on the Vault page."
   ],
   "other": [
-    "Physics Reels have no brand header at the top; the logo end card stays. Other formats keep the header.",
-    "reels.yml has a new scene input for extras (escape-rings, growing-ball, multiply, race). The ideas and script prompts name the scene, and the physics plan refuses any other scene.",
-    "YouTube only takes about 10 uploads a day, so the backlog goes up 5 at a time in the afternoon."
+    "A physics Reel's one-line hook shrinks to 792 px wide (was 1000), so it stays clear of Instagram's side buttons. Three extras failed on this (2 on Nov 29, 1 today).",
+    "Physics Reels have no brand header at the top; the logo end card stays. Other formats keep the header."
   ]
 }
