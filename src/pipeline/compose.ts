@@ -28,12 +28,22 @@ export const CAP_FONT = 88;
 export const CAP_MIN_FONT = 56;
 export const CAP_MAX_HEIGHT = 1920 - SAFE.bottom - CAPTION_TOP;
 /** The small label for on-screen text that adds something the voice doesn't say (a name, a time). */
-/** The brand header on every Reel (Thomas, 2026-11-20): the name, the site under it. */
+/**
+ * The brand header on every Reel (Thomas, 2026-11-20): the name, the site under it.
+ * Not on physics Reels (2026-11-30): next to nexusboxlab (49.8K followers, no branding
+ * on its videos) the header made ours read as ads. The end card stays.
+ */
 export const BRAND = { name: "Wright AI Solutions", site: "wright-ai-solutions.com" } as const;
 export const BRAND_TOP = 228;
 /** The company mark from wright-ai-solutions.com (its favicon): a gradient tile with a black bolt. */
 export const LOGO_SVG = `<svg class="mark" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><defs><linearGradient id="wlogo" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7c5cff"/><stop offset="0.55" stop-color="#ff5cad"/><stop offset="1" stop-color="#5ce1ff"/></linearGradient></defs><rect width="64" height="64" rx="16" fill="url(#wlogo)"/><path d="M36 8 12 38.7h16.5L25.3 56 49.3 25.3H32.8z" fill="#0a0a0f"/></svg>`;
 export const LABEL_TOP = 330;
+/**
+ * The widest a physics run's one-line label may be. It's centred, so both edges stay inside
+ * Instagram's safe area (SAFE.right is the tighter side). At 1000 px, "WHICH RING TRAPS IT LONGEST?"
+ * ran under the side buttons and stage 6 refused the Reel (run 46445342038, and 2 extras on 2026-11-29).
+ */
+export const PHYS_LABEL_MAX = 2 * (W / 2 - Math.max(SAFE.left, SAFE.right)) - 8;
 /** Where a physics run's counter sits: under the label, above the arena. */
 export const PHYS_COUNTER_TOP = 404;
 
@@ -245,7 +255,7 @@ ${t.map((_, i) => `<div class="scene" id="s${i}">${motions[i] ? "" : (svgs[i] ??
 <svg id="grain" width="${W + 40}" height="${H + 40}"><filter id="n"><feTurbulence id="turb" type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="1"/><feColorMatrix values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .5 0"/></filter><rect width="100%" height="100%" filter="url(#n)"/></svg>
 <div id="vignette"></div><div id="flash"></div>
 <div id="label"></div><div id="cap"></div>
-<div id="scrim"></div><div id="brand"><b>${esc(BRAND.name)}</b><i>${esc(BRAND.site)}</i></div>
+${physics ? "" : `<div id="scrim"></div><div id="brand"><b>${esc(BRAND.name)}</b><i>${esc(BRAND.site)}</i></div>`}
 <div id="endcard"${endQuestion ? ' class="q"' : ""}>${endQuestion ? `<p>${esc(endQuestion).replace(/\?+$/, "<em>?</em>")}</p>` : ""}${LOGO_SVG}<b>${esc(BRAND.name)}</b><i>${esc(BRAND.site)}</i></div>${physics ? `<canvas id="phys" width="${W}" height="${H}"></canvas><div id="pcount"></div>` : ""}
 <script>${motions.some(Boolean) ? motionRuntime() : ""}</script>
 ${physics ? `<script>${physics.replace(/<\/script/gi, "<\\/script")}</script>` : ""}
@@ -324,7 +334,7 @@ window.render=(t)=>{
   const label=document.getElementById('label');
   if(labelText!==s.label){ label.innerHTML=s.label?'<span>'+esc(s.label)+'</span>':''; labelText=s.label;
     // Over a physics run the label stays on one line, so it never runs into the counter under it (test run 4: "CAN YOU FOLLOW ONE / BALL?" over "LAP 1 OF 3").
-    const sp=label.firstElementChild; if(sp&&document.getElementById('pcount')){ sp.style.whiteSpace='nowrap'; sp.style.maxWidth='none'; const w=sp.getBoundingClientRect().width; if(w>1000) sp.style.fontSize=(46*1000/w).toFixed(1)+'px'; } }
+    const sp=label.firstElementChild; if(sp&&document.getElementById('pcount')){ sp.style.whiteSpace='nowrap'; sp.style.maxWidth='none'; const w=sp.getBoundingClientRect().width; if(w>${PHYS_LABEL_MAX}) sp.style.fontSize=(46*(${PHYS_LABEL_MAX}-52)/(w-52)).toFixed(1)+'px'; } }
   label.style.opacity=s.label?String(i===0?1:Math.min(1,local/.18)):'0';
   const cap=document.getElementById('cap');
   const c=CHUNKS.find(c=>t>=c.from&&t<c.to);
