@@ -148,6 +148,8 @@ const HOLD = 0.57;
 const BACK = 0.96;
 /** Two rings that meet at the hub, each two half-rings hinged there, that open and snap shut while the whole thing turns. */
 const JAWS = { ring: 155, th: 24, segs: 16, open: 1.0, period: 2.0, turn: 0.55 };
+/** When the jaws first bite, in seconds. */
+const FIRST_BITE = 1.0;
 /** A crusher's goal: how many balls one ball becomes. */
 export const crusherTarget = (plan: PhysicsPlan) => int(plan.balls, 200, 100, 300);
 
@@ -204,7 +206,8 @@ function simulateCrusher(plan: PhysicsPlan, seconds: number, seed: number, tempo
   const jaws: { side: number; half: number; segs: Matter.Body[] }[] = [];
   let theta = 0;
   let phi = JAWS.open;
-  let closed = false;
+  // Shut from the start, so nothing bites until the clock reaches the first bite.
+  let closed = plan.kind === "jaw-crusher";
   // Thomas wanted the pistons slow ("make the pistons slower moving"), so a faster piston run moves the balls faster
   // instead and its presses barely speed up.
   const period = plan.kind === "piston-press" ? PISTONS.period / Math.min(tempo, 1) : JAWS.period / tempo;
@@ -237,12 +240,14 @@ function simulateCrusher(plan: PhysicsPlan, seconds: number, seed: number, tempo
         for (const s of parts) machineBodies.add(s);
         jaws.push({ side, half, segs: parts });
       }
-    // One ball in the right ring; the jaws are already closing, so the first bite is the hook.
+    // One ball, shut inside the right ring until the first bite (FIRST_BITE), which is the hook.
     add(CX + ring, CY + 10, 0, -Math.PI / 2 + (rand() - 0.5) * 0.4);
     scene.machine = { kind: "jaws", ring, th };
   }
-  // The jaws start mid-close, so the first bite lands at 0.15 s, before the first ball can leave its ring.
-  const machineStart = plan.kind === "jaw-crusher" ? 0.72 * period - 0.15 : 0;
+  // The jaws start shut with the ball inside and bite at FIRST_BITE; then the cycle carries on from the bite. The
+  // opening frames show the one ball (test run 46469493885 bit at 0.15 s, and a cold viewer saw two balls under
+  // "CAN 1 BALL BECOME 100?").
+  const machineStart = 0.72 * period - FIRST_BITE;
 
   const setHead = (p: Piston, d: number) => {
     p.pos = d;
@@ -381,7 +386,8 @@ function simulateCrusher(plan: PhysicsPlan, seconds: number, seed: number, tempo
       } else {
         const ph = ((t + machineStart) % period) / period;
         theta += JAWS.turn * tempo * dt;
-        if (doneAt != null) phi = Math.min(JAWS.open, phi + dt * 2);
+        if (t < FIRST_BITE) phi = 0;
+        else if (doneAt != null) phi = Math.min(JAWS.open, phi + dt * 2);
         else if (ph < 0.55) phi = JAWS.open;
         else if (ph < 0.72) phi = JAWS.open * (1 - ((ph - 0.55) / 0.17) ** 2);
         else if (ph < 0.85) phi = 0;
@@ -390,7 +396,7 @@ function simulateCrusher(plan: PhysicsPlan, seconds: number, seed: number, tempo
           closed = true;
           bite();
         }
-        if (phi > 0) closed = false;
+        if (phi > 0 || (t >= FIRST_BITE && t - dt < FIRST_BITE)) closed = false;
         placeJaws();
       }
       for (const b of balls) {
@@ -410,7 +416,10 @@ function simulateCrusher(plan: PhysicsPlan, seconds: number, seed: number, tempo
         const ny = dy / d;
         Matter.Body.setPosition(b, { x: CX + nx * (inner - 1), y: CY + ny * (inner - 1) });
         const vn = b.velocity.x * nx + b.velocity.y * ny;
-        if (vn > 0) Matter.Body.setVelocity(b, { x: b.velocity.x - 2 * vn * nx, y: b.velocity.y - 2 * vn * ny });
+        // Jaws: the bounce off the rim turns a little toward the middle. A perfect bounce keeps a ball on the same
+        // chord for ever, and one skimming the rim never reaches the jaws (some runs stayed at 2 balls for 30 s).
+        const pull = plan.kind === "jaw-crusher" ? 0.35 * speed : 0;
+        if (vn > 0) Matter.Body.setVelocity(b, { x: b.velocity.x - 2 * vn * nx - pull * nx + (rand() - 0.5) * 0.2 * pull, y: b.velocity.y - 2 * vn * ny - pull * ny + (rand() - 0.5) * 0.2 * pull });
       }
       if (doneAt == null && count() >= target) {
         doneAt = t;
@@ -773,7 +782,9 @@ export function physicsStory(run: SimResult): string {
     case "piston-press":
       return `One ball bounces inside a circle ringed by six pistons that slowly press in toward the middle. As the pistons press, more and more balls appear, and the counter climbs from 1 ball until it passes ${crusherTarget(p)} and says how many.`;
     case "jaw-crusher":
-      return `One ball bounces inside a circle around a turning crusher: two rings that open and snap shut like jaws. With every bite more balls appear, in new colours, and the counter climbs from 1 ball until it passes ${crusherTarget(p)} and says how many.`;
+      // Test run 46469493885: all three cold viewers saw "a ring with spinning white arcs, and the balls multiply in
+      // new colours" and were marked wrong against "jaws that bite"; the frames can't show a bite.
+      return `One ball bounces inside a circle around a turning white crusher in the middle. More and more balls appear, in new colours, and the counter climbs from 1 ball until it passes ${crusherTarget(p)} and says how many.`;
   }
 }
 
