@@ -28,7 +28,11 @@ export const CAP_FONT = 88;
 export const CAP_MIN_FONT = 56;
 export const CAP_MAX_HEIGHT = 1920 - SAFE.bottom - CAPTION_TOP;
 /** The small label for on-screen text that adds something the voice doesn't say (a name, a time). */
-/** The brand header on every Reel (Thomas, 2026-11-20): the name, the site under it. */
+/**
+ * The brand header on every Reel (Thomas, 2026-11-20): the name, the site under it.
+ * Not on physics Reels (2026-11-30): next to nexusboxlab (49.8K followers, no branding
+ * on its videos) the header made ours read as ads. The end card stays.
+ */
 export const BRAND = { name: "Wright AI Solutions", site: "wright-ai-solutions.com" } as const;
 export const BRAND_TOP = 228;
 /** The company mark from wright-ai-solutions.com (its favicon): a gradient tile with a black bolt. */
@@ -245,7 +249,7 @@ ${t.map((_, i) => `<div class="scene" id="s${i}">${motions[i] ? "" : (svgs[i] ??
 <svg id="grain" width="${W + 40}" height="${H + 40}"><filter id="n"><feTurbulence id="turb" type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="1"/><feColorMatrix values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .5 0"/></filter><rect width="100%" height="100%" filter="url(#n)"/></svg>
 <div id="vignette"></div><div id="flash"></div>
 <div id="label"></div><div id="cap"></div>
-<div id="scrim"></div><div id="brand"><b>${esc(BRAND.name)}</b><i>${esc(BRAND.site)}</i></div>
+${physics ? "" : `<div id="scrim"></div><div id="brand"><b>${esc(BRAND.name)}</b><i>${esc(BRAND.site)}</i></div>`}
 <div id="endcard"${endQuestion ? ' class="q"' : ""}>${endQuestion ? `<p>${esc(endQuestion).replace(/\?+$/, "<em>?</em>")}</p>` : ""}${LOGO_SVG}<b>${esc(BRAND.name)}</b><i>${esc(BRAND.site)}</i></div>${physics ? `<canvas id="phys" width="${W}" height="${H}"></canvas><div id="pcount"></div>` : ""}
 <script>${motions.some(Boolean) ? motionRuntime() : ""}</script>
 ${physics ? `<script>${physics.replace(/<\/script/gi, "<\\/script")}</script>` : ""}

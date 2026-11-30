@@ -243,6 +243,13 @@ describe("one world the camera flies through (Thomas, 2026-11-20)", async () => 
     expect(html).toContain("<b>Wright AI Solutions</b><i>wright-ai-solutions.com</i>");
   });
 
+  it("leaves the header off physics Reels, which then read as entertainment, not ads (2026-11-30)", () => {
+    const t = timeline([{ start: 0, end: 2 }], [null]);
+    const html = composeHtml(t, [""], [], "window.physRender=()=>''");
+    expect(html).not.toContain('<div id="brand">');
+    expect(html).not.toContain('<div id="scrim">');
+  });
+
   it("ends every Reel on the logo and the website (Thomas, 2026-11-20)", () => {
     const t = timeline([{ start: 0, end: 2 }], [null]);
     for (const html of [composeHtml(t, ["<svg></svg>"]), composeHtml(t, [""], [{ shot: 1, pieces: [{ kind: "title", text: "x" }] }]), composeHtml(t, [""], [], "window.physRender=()=>''")]) {
