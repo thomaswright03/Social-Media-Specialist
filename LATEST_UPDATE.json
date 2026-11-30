@@ -1,10 +1,11 @@
 {
   "date": "November 30, 2026",
-  "summary": "Extra Reels can now stick to one physics scene. Three extra spinning-rings escape Reels (the \"3 RINGS LEFT\" kind) are being made today, on top of the daily five.",
+  "summary": "Extra Reels can now stick to one physics scene, and physics Reels no longer carry the Wright AI Solutions header at the top, so they read as entertainment rather than ads.",
   "frontend": [
     "Nothing new on the Vault page."
   ],
   "other": [
+    "Physics Reels have no brand header at the top; the logo end card stays. Other formats keep the header.",
     "reels.yml has a new scene input for extras (escape-rings, growing-ball, multiply, race). The ideas and script prompts name the scene, and the physics plan refuses any other scene.",
     "YouTube only takes about 10 uploads a day, so the backlog goes up 5 at a time in the afternoon."
   ]
