@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { createClient } from "@libsql/client";
 import type { FacebookPageClient } from "../src/facebook.ts";
 import type { InstagramClient } from "../src/instagram.ts";
-import { PLATFORMS_ROW, platformsReport, refreshPlatforms } from "../src/platforms.ts";
+import { addToHistory, PLATFORMS_HISTORY_ROW, PLATFORMS_ROW, platformsReport, refreshPlatforms } from "../src/platforms.ts";
 import { Vault } from "../src/vault.ts";
 import type { YouTubeClient } from "../src/youtube.ts";
 
@@ -79,5 +79,27 @@ describe("platforms report", () => {
     expect(reads).toBe(3);
     const row = await vault.statusRow(PLATFORMS_ROW);
     expect(JSON.parse(row!.snapshot).platforms[2].status).toContain("also uploaded as a Short");
+  });
+
+  it("keeps one point a day of followers and subscribers for the goals on the Vault page", async () => {
+    const db = createClient({ url: ":memory:" });
+    await db.execute(`CREATE TABLE "Product" ("id" TEXT PRIMARY KEY, "name" TEXT, "description" TEXT, "url" TEXT, "status" TEXT)`);
+    const vault = new Vault(db);
+    const deps = async () => ({ ig, page, youtube: yt, youtubeOn: true });
+    await refreshPlatforms(vault, deps, { now: NOW });
+    await refreshPlatforms(vault, deps, { now: new Date(NOW.getTime() + 5 * 3600_000) });
+    await refreshPlatforms(vault, deps, { now: new Date(NOW.getTime() + DAY) });
+    const { points } = JSON.parse((await vault.statusRow(PLATFORMS_HISTORY_ROW))!.snapshot);
+    // One point per Arizona day (the seed is from after these days, so it is left out).
+    expect(points.map((p: { day: string }) => p.day)).toEqual(["2026-11-23", "2026-11-24"]);
+    expect(points[0]).toEqual({ day: "2026-11-23", instagram: 120, facebook: 3, youtube: 0, youtubeViews: 11 });
+  });
+
+  it("puts the seed first, replaces today's point and keeps a failed read's last numbers", () => {
+    const a = addToHistory(null, { day: "2026-12-01", instagram: 13, facebook: 2, youtube: 10, youtubeViews: 2545 });
+    expect(a.points.map((p) => p.day)).toEqual(["2026-11-29", "2026-12-01"]);
+    const b = addToHistory(JSON.stringify(a), { day: "2026-12-01", instagram: 15, facebook: null, youtube: 11, youtubeViews: null });
+    expect(b.points.at(-1)).toEqual({ day: "2026-12-01", instagram: 15, facebook: 2, youtube: 11, youtubeViews: 2545 });
+    expect(addToHistory("not json", { day: "2026-12-02", instagram: 1, facebook: 1, youtube: 1, youtubeViews: 1 }).points).toHaveLength(2);
   });
 });
