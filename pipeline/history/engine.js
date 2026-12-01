@@ -31,7 +31,7 @@ function txt(x, y, s, { size = 40, font = "Fell", fill = C.ink, anchor = "middle
   const lines = max ? wrap(s, max) : [String(s)];
   return lines.map((l, i) => `<text ${tx && op > .5 ? 'data-tx="1"' : ""} x="${x}" y="${y + i * size * lh}" font-family="${font}" font-size="${size}" fill="${fill}" text-anchor="${anchor}" font-weight="${weight}" opacity="${op}">${esc(l)}</text>`).join("");
 }
-const textW = (s, size, font = "Fell") => String(s).length * size * (font === "Cinzel" ? .66 : font === "Hand" ? .47 : .5);
+const textW = (s, size, font = "Fell") => String(s).length * size * (font === "Cinzel" ? .66 : font === "Hand" ? .47 : .54);
 function strip(x, y, s, { size = 44, k = 1, fill = "#f7efd9", color = C.ink, rot = -2, font = "Fell" } = {}) {
   const w = textW(s, size, font) + 50;
   return g(`<rect x="${-w / 2}" y="${-size * .95}" width="${w}" height="${size * 1.45}" fill="${fill}" ${PS} filter="url(#sh)"/>` + txt(0, size * .05, s, { size, fill: color, font, op: k > .5 ? 1 : 0 }), `translate(${x},${y}) rotate(${rot}) scale(${k})`);
@@ -299,7 +299,8 @@ function mapScene(sc, u, d) {
   for (const [i, f] of (sc.fires || []).entries()) { const p = placeOf(f); if (!p) continue; const [x, y] = pr.P(...p); const t0 = (.15 + i * .1) * d; cue(t0, "fire", .6); if (u > t0) s += flames(x, y, 1, i); }
   for (const [i, sh] of (sc.ships || []).entries()) { const a = placeOf(sh.from), b = placeOf(sh.to); if (!a || !b) continue; const [x0, y0] = pr.P(...a), [x1, y1] = pr.P(...b); const t0 = (sh.at ?? .1) * d; cue(t0, "waves", .7); const q = ease((u - t0) / (.6 * d)); if (q <= 0) continue; s += ship(lerp(x0, x1, q), lerp(y0, y1, q), .3, sideOf(sh.side), sh.kind || "sail", { flip: x1 < x0 }); }
   // labels: places (dots) and big region names, placed so no two overlap
-  const boxes = [[60, 55, 480, 185], [W - 370, H - 270, W, H]]; // year card, legend
+  const legendW = Math.max(330, 100 + Math.max(0, ...[...new Set([...(sc.areas || []).map(a => a.side), ...(sc.zones || []).map(z => z.side), ...(sc.arrows || []).map(a => a.side)].filter(Boolean))].map(id => textW(sideOf(id).name, 30))));
+  const boxes = [[60, 55, 480, 185], [W - legendW - 50, H - 270, W, H]]; // year card, legend
   if (sc.title) boxes.push([960 - textW(sc.title, 46) / 2 - 40, 50, 960 + textW(sc.title, 46) / 2 + 40, 170]);
   if (sc.stamp) { const sw = textW(sc.stamp.text, 70, "Cinzel") / 2 + 70; boxes.push([960 - sw, 610, 960 + sw, 830]); }
   const hit = (b) => boxes.some(o => b[0] < o[2] && b[2] > o[0] && b[1] < o[3] && b[3] > o[1]);
@@ -310,14 +311,15 @@ function mapScene(sc, u, d) {
     const t0 = (.05 + i * .05) * d; cue(t0, "pop", .4); const q = clamp((u - t0) / .3); if (q <= 0) return;
     const region = (window.EP.places || {})[n]?.region; const size = region ? 40 : 32; const w = textW(n, size);
     if (!region) lab += `<circle cx="${x}" cy="${y}" r="8" fill="${C.ink}" stroke="${C.edge}" stroke-width="3"/>`;
-    const opts = region ? [[x - w / 2, y - size / 2]] : [[x + 14, y - 12], [x - 14 - w, y - 12], [x - w / 2, y - 22], [x - w / 2, y + 40], [x + 14, y + 34], [x - 14 - w, y + 34]];
-    for (const [lx, ly] of opts) { const b = [lx - 6, ly - size, lx + w + 6, ly + 8]; if (b[0] < 4 || b[2] > W - 4 || b[1] < 4 || b[3] > H - 4 || hit(b)) continue; boxes.push(b); lab += `<rect x="${b[0]}" y="${b[1] + 4}" width="${b[2] - b[0]}" height="${b[3] - b[1]}" rx="6" fill="#f7efd9" opacity=".75"/>` + txt(lx, ly, n, { size, anchor: "start", weight: 700, op: q > .6 ? 1 : 0 }); break; }
+    const opts = region ? [[clamp(x - w / 2, 50, W - 50 - w), clamp(y - size / 2, 60, H - 60)]] : [[x + 14, y - 12], [x - 14 - w, y - 12], [x - w / 2, y - 22], [x - w / 2, y + 40], [x + 14, y + 34], [x - 14 - w, y + 34]];
+    for (const [lx, ly] of opts) { const b = [lx - 6, ly - size, lx + w + 6, ly + 8]; if (b[0] < 40 || b[2] > W - 40 || b[1] < 30 || b[3] > H - 30 || hit(b)) continue; boxes.push(b); lab += `<rect x="${b[0]}" y="${b[1] + 4}" width="${b[2] - b[0]}" height="${b[3] - b[1]}" rx="6" fill="#f7efd9" opacity=".75"/>` + txt(lx, ly, n, { size, anchor: "start", weight: 700, op: q > .6 ? 1 : 0 }); break; }
   });
   let o = `<g transform="${zt}">${s}</g>${lab}`;
   if (sc.title) o += caption(u, sc.title);
   if (sc.stamp) o += stampAt(u, (sc.stamp.at ?? .6) * d, 960, 720, sc.stamp.text);
   const used = [...new Set([...(sc.areas || []).map(a => a.side), ...(sc.zones || []).map(z => z.side), ...(sc.arrows || []).map(a => a.side)].filter(Boolean))].slice(0, 4);
-  if (used.length) o += g(`<rect x="0" y="0" width="330" height="${30 + used.length * 46}" fill="#f7efd9" ${PS} filter="url(#sh)"/>` + used.map((id, i) => `<rect x="22" y="${20 + i * 46}" width="36" height="28" fill="${sideOf(id).color}"/>` + txt(72, 44 + i * 46, sideOf(id).name, { size: 30, anchor: "start" })).join(""), `translate(${W - 350},${H - 40 - (30 + used.length * 46)}) rotate(-1)`);
+  const lw = Math.max(330, 100 + Math.max(...used.map(id => textW(sideOf(id).name, 30))));
+  if (used.length) o += g(`<rect x="0" y="0" width="${lw}" height="${30 + used.length * 46}" fill="#f7efd9" ${PS} filter="url(#sh)"/>` + used.map((id, i) => `<rect x="22" y="${20 + i * 46}" width="36" height="28" fill="${sideOf(id).color}"/>` + txt(72, 44 + i * 46, sideOf(id).name, { size: 30, anchor: "start" })).join(""), `translate(${W - lw - 30},${H - 40 - (30 + used.length * 46)}) rotate(-1)`);
   return o;
 }
 function placeOf(n) { const p = (window.EP.places || {})[n]; return p ? [p.lon, p.lat] : null; }
@@ -351,7 +353,7 @@ S.cast = (sc, u, d) => {
     const isSpeaking = speaking >= 0 && lines[speaking].who === c.id;
     const expr = c.expr || (isSpeaking ? "open" : "flat");
     s += person(look, { x: xs[i] + flee * 1400, y: 900 - bounce + (1 - ent) * 60, s: n > 3 ? .85 : 1, pose: c.pose, prop: c.prop, expr, kneel, rot: fall * 80, flip: c.facing === "left", seed: i + 3, op: clamp(ent * 2) });
-    if (act === "crown") { cue(d * .4, "chime"); s += g(hat("crown", 0, {}), `translate(${xs[i]},${lerp(80, 900 - 0 * 1 - 0, 0) + lerp(-200, 0, ease((u - d * .4) / .8)) + 0}) scale(${n > 3 ? .85 : 1})`, `opacity="${clamp((u - d * .4) * 3)}"`); }
+    if (act === "crown") { cue(d * .4, "chime"); s += g(hat("crown", 0, {}), `translate(${xs[i]},${lerp(-120, 900 - 398 * (n > 3 ? .85 : 1), ease((u - d * .4) / .8))}) scale(${n > 3 ? .85 : 1})`, `opacity="${clamp((u - d * .4) * 3)}"`); }
     if (flee < .05) s += nameTag(xs[i], 1010, castName(c.id), clamp((u - t0 - .2) / .45));
   });
   if (speaking >= 0) { const l = lines[speaking]; const i = chars.findIndex(c => c.id === l.who); const x = i >= 0 ? clamp(xs[i], 420, 1500) : 960; s += bubble(x, 290, l.text, { w: 600, size: 40, tailX: i >= 0 ? xs[i] - x : 0, k: back(clamp((u - d * .1 - speaking * per) / .3)) }); }
@@ -450,8 +452,32 @@ S.map = (sc, u, d) => mapScene(sc, u, d);
 // ---------- frame ----------
 const DEFS = `<defs><filter id="sh" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="5" dy="8" stdDeviation="5" flood-color="#2a1a0a" flood-opacity=".32"/></filter></defs>`;
 function overlays(sc, u, d) { let s = ""; if (sc.year && sc.type !== "title" && sc.type !== "end") s += card(u, sc.year); return s; }
-function scene(i, u) { const sh = window.EP.shots[i]; const d = window.TIMING[i].len; const sc = sh.scene; const f = S[sc.type] || S.number; return f(sc, u, d) + overlays(sc, u, d); }
+// Camera beats: where a shot would go more than BEAT_GAP seconds without an animation, the camera pushes in a little
+// with a whoosh, so the picture and the sound keep moving together through long, calm shots.
+const BEAT_GAP = 5;
+let BEATS = null;
+function beatsFor(times, d) {
+  const ts = [0, ...times.filter(t => t >= 0 && t <= d).sort((a, b) => a - b), d]; const out = [];
+  for (let k = 1; k < ts.length; k++) { const gap = ts[k] - ts[k - 1]; const n = Math.floor(gap / BEAT_GAP); for (let j = 1; j <= n; j++) out.push(ts[k - 1] + gap * j / (n + 1)); }
+  return out;
+}
+function scene(i, u) {
+  const sh = window.EP.shots[i]; const d = window.TIMING[i].len; const sc = sh.scene; const f = S[sc.type] || S.number;
+  const body = f(sc, u, d) + overlays(sc, u, d);
+  const beats = BEATS ? BEATS[i] || [] : [];
+  for (const b of beats) cue(b, "whoosh", .45);
+  if (!beats.length) return body;
+  let z = 1, ox = 0, oy = 0;
+  beats.forEach((b, k) => { const q = ease((u - b) / .5); z += .018 * q; ox += (k % 2 ? -1 : 1) * 10 * q; oy += -6 * q; });
+  return `<g transform="translate(${960 + ox},${540 + oy}) scale(${z}) translate(-960,-540)">${body}</g>`;
+}
+function computeBeats() {
+  const TM = window.TIMING; const keep = BEATS; BEATS = null; const res = [];
+  for (let i = 0; i < TM.length; i++) { CUES = []; SHOT_START = 0; try { scene(i, TM[i].len - .01); } finally { res.push(beatsFor(CUES.map(c => c.t), TM[i].len)); CUES = null; } }
+  BEATS = res; return keep;
+}
 window.render = function (t) {
+  if (!BEATS) computeBeats();
   T = t; const TM = window.TIMING; let i = TM.findIndex(x => t < x.start + x.len); if (i < 0) i = TM.length - 1;
   const u = t - TM[i].start; let html = "";
   if (i > 0 && u < .3) html += `<g>${scene(i - 1, TM[i - 1].len + u).replace(/data-tx="1"/g, "")}</g><g opacity="${u / .3}">${scene(i, u)}</g>`;
@@ -459,6 +485,7 @@ window.render = function (t) {
   document.getElementById("stage").innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">${DEFS}${html}</svg>`;
 };
 window.cueList = function () {
+  if (!BEATS) computeBeats();
   const TM = window.TIMING; const all = [];
   for (let i = 0; i < TM.length; i++) { CUES = []; SHOT_START = TM[i].start; T = TM[i].start + TM[i].len - .01; try { scene(i, TM[i].len - .01); } finally { const shotCues = CUES; CUES = null; if (i > 0) shotCues.push({ t: TM[i].start, kind: "swish", gain: .35 }); all.push(...shotCues.filter(c => c.t < TM[i].start + TM[i].len).map(c => Object.assign(c, { shot: i }))); } }
   return all.sort((a, b) => a.t - b.t);
