@@ -16,15 +16,21 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@fontsource/cinzel": "^5.2.5",
+    "@fontsource/im-fell-english": "^5.2.5",
+    "@fontsource/patrick-hand": "^5.2.5",
     "@libsql/client": "^0.18.0",
     "@types/matter-js": "^0.20.2",
     "dotenv": "^17.4.2",
     "matter-js": "^0.20.0",
     "playwright": "1.63.0",
-    "tsx": "^4.23.13"
+    "topojson-client": "^3.1.0",
+    "tsx": "^4.23.13",
+    "world-atlas": "^2.0.2"
   },
   "devDependencies": {
     "@types/node": "^24",
+    "@types/topojson-client": "^3.1.5",
     "typescript": "^5",
     "vitest": "^5.0.1"
   }

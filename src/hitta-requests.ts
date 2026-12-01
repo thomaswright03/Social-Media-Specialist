@@ -386,6 +386,11 @@ export function askClaude(prompt: string): Promise<string> {
   return runClaude(prompt, { model: process.env.HITTA_CLAUDE_MODEL || "sonnet", timeoutMs: 8 * 60_000 });
 }
 
+/** A long answer with no tools: the history videos' script (about 40k characters of JSON) and its fact-checks. */
+export function askClaudeLong(prompt: string): Promise<string> {
+  return runClaude(prompt, { model: process.env.HISTORY_CLAUDE_MODEL || "opus", timeoutMs: 20 * 60_000 });
+}
+
 /**
  * Like askClaude, but Claude may read the files in `dir` (images included):
  * the pipeline's judge. Its usage is counted too (src/claude-usage.ts).
