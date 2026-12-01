@@ -1,12 +1,10 @@
 {
-  "date": "November 30, 2026",
-  "summary": "The first piston Reel is live. The jaw crusher's second try was stopped by its checks, so the crusher now opens on the one ball and its story says only what the frames show.",
+  "date": "December 1, 2026",
+  "summary": "The Vault page now shows how close each platform is to making money, with an animated ring per goal and a chart of followers over time.",
   "frontend": [
-    "Nothing new on the Vault page."
+    "A Goals section on this page: Instagram, Facebook, YouTube and TikTok, each with a ring that fills toward its next money milestone, the ladder of milestones after it, and the pace it is climbing at."
   ],
   "other": [
-    "Jaw crusher: the jaws start shut around the one ball and first bite at 1 second (it bit at 0.15 s, so a cold viewer saw two balls under CAN 1 BALL BECOME 100?).",
-    "Jaw crusher: its story for the cold viewers no longer explains the bite, which still frames can't show; all three described the balls multiplying and were marked wrong against it.",
-    "Jaw crusher: a bounce off the rim now turns a little toward the middle, so no ball circles the rim for ever out of the jaws' reach (some runs stayed at 2 balls for 30 s)."
+    "Each platforms read now also saves one point a day of followers, subscribers and YouTube views, so the page can draw the climb (it starts from the hand-run check on November 29)."
   ]
 }

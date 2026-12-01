@@ -8,6 +8,7 @@ import { crosspostOn, type FacebookPageClient } from "./facebook.ts";
 import type { InstagramClient } from "./instagram.ts";
 import type { YouTubeClient } from "./youtube.ts";
 import type { Vault } from "./vault.ts";
+import { azDayStart } from "./schedule.ts";
 
 export type PlatformId = "instagram" | "facebook" | "youtube" | "tiktok";
 export type PlatformStat = { label: string; value: number | null };
@@ -144,6 +145,47 @@ export async function platformsReport(d: PlatformDeps): Promise<PlatformsReport>
   return { checkedAt: now.toISOString(), platforms: [ig, fb, yt, tiktok()] };
 }
 
+// The goals on the Vault page (Thomas, 2026-12-01: "put this on the social media
+// specialist page with a cool animated graph ... so I can see how I am doing in
+// relation to my goal on each platform"). One point per Arizona day, the day's
+// latest reading, so the page can draw the climb and the pace toward each goal.
+export const PLATFORMS_HISTORY_ROW = "platforms-history";
+export const HISTORY_DAYS = 400;
+export type HistoryPoint = { day: string; instagram: number | null; facebook: number | null; youtube: number | null; youtubeViews: number | null };
+/** Readings taken by hand before the history was kept (the read-only account check run on 2026-11-29). */
+export const HISTORY_SEED: HistoryPoint[] = [{ day: "2026-11-29", instagram: 9, facebook: 0, youtube: 1, youtubeViews: null }];
+
+const azDay = (t: Date) => azDayStart(t).toISOString().slice(0, 10);
+const statOf = (r: PlatformsReport, id: PlatformId, label: string) => r.platforms.find((p) => p.id === id && p.connected)?.stats.find((s) => s.label === label)?.value ?? null;
+
+export function historyPoint(r: PlatformsReport, now: Date): HistoryPoint {
+  return {
+    day: azDay(now),
+    instagram: statOf(r, "instagram", "Followers"),
+    facebook: statOf(r, "facebook", "Followers"),
+    youtube: statOf(r, "youtube", "Subscribers"),
+    youtubeViews: statOf(r, "youtube", "Views in all"),
+  };
+}
+
+/** Puts today's point in (replacing an earlier one from today, keeping its numbers where today's read failed), oldest first, the last HISTORY_DAYS days. */
+export function addToHistory(saved: string | null | undefined, point: HistoryPoint): { points: HistoryPoint[] } {
+  let points: HistoryPoint[] = [];
+  try {
+    const raw = saved ? (JSON.parse(saved) as { points?: unknown }) : null;
+    if (raw && Array.isArray(raw.points)) points = raw.points.filter((p): p is HistoryPoint => !!p && typeof p === "object" && typeof (p as HistoryPoint).day === "string");
+  } catch {
+    points = [];
+  }
+  if (points.length === 0) points = HISTORY_SEED.filter((p) => p.day < point.day);
+  const before = points.find((p) => p.day === point.day);
+  const merged: HistoryPoint = before
+    ? { day: point.day, instagram: point.instagram ?? before.instagram, facebook: point.facebook ?? before.facebook, youtube: point.youtube ?? before.youtube, youtubeViews: point.youtubeViews ?? before.youtubeViews }
+    : point;
+  points = [...points.filter((p) => p.day !== point.day), merged].sort((a, b) => a.day.localeCompare(b.day));
+  return { points: points.slice(-HISTORY_DAYS) };
+}
+
 /** Reads the platforms again when the saved report is older than PLATFORMS_EVERY_MS (or `force`). True when it saved one. */
 export async function refreshPlatforms(vault: Vault, deps: () => Promise<PlatformDeps>, opts: { force?: boolean; now?: Date } = {}): Promise<boolean> {
   const now = opts.now ?? new Date();
@@ -151,5 +193,10 @@ export async function refreshPlatforms(vault: Vault, deps: () => Promise<Platfor
   if (!opts.force && saved && now.getTime() - Date.parse(saved.updatedAt) < PLATFORMS_EVERY_MS) return false;
   const report = await platformsReport({ ...(await deps()), now });
   await vault.saveStatusRow(PLATFORMS_ROW, report.platforms.some((p) => p.connected), JSON.stringify(report), now);
+  const point = historyPoint(report, now);
+  if (point.instagram !== null || point.facebook !== null || point.youtube !== null) {
+    const history = await vault.statusRow(PLATFORMS_HISTORY_ROW);
+    await vault.saveStatusRow(PLATFORMS_HISTORY_ROW, true, JSON.stringify(addToHistory(history?.snapshot, point)), now);
+  }
   return true;
 }
