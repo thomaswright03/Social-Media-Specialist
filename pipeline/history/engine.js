@@ -299,8 +299,9 @@ function mapScene(sc, u, d) {
   for (const [i, f] of (sc.fires || []).entries()) { const p = placeOf(f); if (!p) continue; const [x, y] = pr.P(...p); const t0 = (.15 + i * .1) * d; cue(t0, "fire", .6); if (u > t0) s += flames(x, y, 1, i); }
   for (const [i, sh] of (sc.ships || []).entries()) { const a = placeOf(sh.from), b = placeOf(sh.to); if (!a || !b) continue; const [x0, y0] = pr.P(...a), [x1, y1] = pr.P(...b); const t0 = (sh.at ?? .1) * d; cue(t0, "waves", .7); const q = ease((u - t0) / (.6 * d)); if (q <= 0) continue; s += ship(lerp(x0, x1, q), lerp(y0, y1, q), .3, sideOf(sh.side), sh.kind || "sail", { flip: x1 < x0 }); }
   // labels: places (dots) and big region names, placed so no two overlap
-  const boxes = [[60, 55, 480, 185], [W - 360, H - 190, W, H]]; // year card, legend
+  const boxes = [[60, 55, 480, 185], [W - 370, H - 270, W, H]]; // year card, legend
   if (sc.title) boxes.push([960 - textW(sc.title, 46) / 2 - 40, 50, 960 + textW(sc.title, 46) / 2 + 40, 170]);
+  if (sc.stamp) { const sw = textW(sc.stamp.text, 70, "Cinzel") / 2 + 70; boxes.push([960 - sw, 610, 960 + sw, 830]); }
   const hit = (b) => boxes.some(o => b[0] < o[2] && b[2] > o[0] && b[1] < o[3] && b[3] > o[1]);
   let lab = "";
   const names = [...new Set([...(sc.labels || []), ...(sc.arrows || []).flatMap(a => a.path || []), ...(sc.battles || []).map(b => b.place), sc.focus].filter(Boolean))];
@@ -310,7 +311,7 @@ function mapScene(sc, u, d) {
     const region = (window.EP.places || {})[n]?.region; const size = region ? 40 : 32; const w = textW(n, size);
     if (!region) lab += `<circle cx="${x}" cy="${y}" r="8" fill="${C.ink}" stroke="${C.edge}" stroke-width="3"/>`;
     const opts = region ? [[x - w / 2, y - size / 2]] : [[x + 14, y - 12], [x - 14 - w, y - 12], [x - w / 2, y - 22], [x - w / 2, y + 40], [x + 14, y + 34], [x - 14 - w, y + 34]];
-    for (const [lx, ly] of opts) { const b = [lx - 6, ly - size, lx + w + 6, ly + 8]; if (b[0] < 0 || b[2] > W || hit(b)) continue; boxes.push(b); lab += `<rect x="${b[0]}" y="${b[1] + 4}" width="${b[2] - b[0]}" height="${b[3] - b[1]}" rx="6" fill="#f7efd9" opacity=".75"/>` + txt(lx, ly, n, { size, anchor: "start", weight: 700, op: q > .6 ? 1 : 0 }); break; }
+    for (const [lx, ly] of opts) { const b = [lx - 6, ly - size, lx + w + 6, ly + 8]; if (b[0] < 4 || b[2] > W - 4 || b[1] < 4 || b[3] > H - 4 || hit(b)) continue; boxes.push(b); lab += `<rect x="${b[0]}" y="${b[1] + 4}" width="${b[2] - b[0]}" height="${b[3] - b[1]}" rx="6" fill="#f7efd9" opacity=".75"/>` + txt(lx, ly, n, { size, anchor: "start", weight: 700, op: q > .6 ? 1 : 0 }); break; }
   });
   let o = `<g transform="${zt}">${s}</g>${lab}`;
   if (sc.title) o += caption(u, sc.title);
