@@ -1,0 +1,103 @@
+# One long history video a day on YouTube (Thomas, 2026-12-01: "I want one of the youtube uploads everyday to be a
+# part of a longer youtube series uploaded as a video not a short. Just one a day but it should cover wars that
+# oversimplified has not covered ... time minimums of 5 minutes AND lots of sound effects throughout the video that
+# tie into animations"). `npx social history` takes the next episode of the series (src/history/series.ts),
+# writes and fact-checks it, voices it, draws it with its sound effects, checks it (at least 5 minutes, enough sound
+# effects, no overlapping text) and uploads it as a normal public video only when every check passed. At most one a
+# day; each episode once. Pausing the specialist on the Vault page stops it.
+#
+# It runs at 4:05 AM Arizona, so the upload lands before the day's Shorts use up the channel's upload limit.
+# Run it by hand from the Actions tab with "upload" off to make and check a video without posting it. The video
+# is kept as an artifact either way. Set the repository variable HISTORY_DAILY to "off" to stop the daily runs.
+name: Daily history video
+
+on:
+  schedule:
+    - cron: "5 11 * * *"
+  workflow_dispatch:
+    inputs:
+      upload:
+        description: Upload it to YouTube when every check passes (off makes and checks it only)
+        type: boolean
+        default: false
+      episode:
+        description: The episode to make, like "vietnam-war-2" (src/history/series.ts); empty takes the next one not yet posted
+        type: string
+        default: ""
+
+concurrency:
+  group: history
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  history:
+    if: github.event_name != 'schedule' || vars.HISTORY_DAILY != 'off'
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    env:
+      VAULT_DATABASE_URL: ${{ secrets.VAULT_DATABASE_URL }}
+      VAULT_DATABASE_AUTH_TOKEN: ${{ secrets.VAULT_DATABASE_AUTH_TOKEN }}
+      SOCIAL_SEAL_KEY: ${{ secrets.SOCIAL_SEAL_KEY }}
+      CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+      HITTA_API_KEY: ${{ secrets.HITTA_API_KEY }}
+      YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
+      YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
+      YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
+      ELEVENLABS_API_KEY: ${{ secrets.ELEVENLABS_API_KEY }}
+      ELEVENLABS_NARRATOR_VOICE: ${{ vars.ELEVENLABS_NARRATOR_VOICE }}
+      HISTORY_CLAUDE_MODEL: ${{ vars.HISTORY_CLAUDE_MODEL }}
+      HISTORY_WORKERS: "4"
+      HISTORY_EPISODE: ${{ inputs.episode }}
+      # Scheduled runs upload; a run by hand only when asked.
+      HISTORY_UPLOAD: ${{ (github.event_name == 'schedule' || inputs.upload) && 'on' || 'off' }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - name: Clean up pasted secrets
+        run: |
+          for name in VAULT_DATABASE_URL VAULT_DATABASE_AUTH_TOKEN SOCIAL_SEAL_KEY CLAUDE_CODE_OAUTH_TOKEN HITTA_API_KEY YOUTUBE_CLIENT_ID YOUTUBE_CLIENT_SECRET YOUTUBE_REFRESH_TOKEN ELEVENLABS_API_KEY; do
+            value="$(printf '%s' "${!name}" | tr -d '[:space:]')"
+            [ -n "$value" ] && echo "::add-mask::$value"
+            echo "$name=$value" >> "$GITHUB_ENV"
+          done
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+          cache: npm
+
+      # Installs run other people's code: none of the secrets, no install scripts (security check, 2026-11-21).
+      - run: env -i PATH="$PATH" HOME="$HOME" npm ci --ignore-scripts
+
+      - name: Install Claude Code
+        run: env -i PATH="$PATH" HOME="$HOME" npm install -g @anthropic-ai/claude-code@2.1.330
+
+      # First, before anything long: Hitta waits on the phone for these answers (CLAUDE.md).
+      - name: Answer Hitta's requests
+        continue-on-error: true
+        run: npx social requests
+
+      - name: Check ffmpeg
+        run: command -v ffprobe >/dev/null && command -v ffmpeg >/dev/null || (sudo apt-get update && sudo apt-get install -y ffmpeg)
+
+      - name: Install the browser
+        run: env -i PATH="$PATH" HOME="$HOME" npx playwright install --with-deps chromium
+
+      - name: social history
+        id: history
+        run: npx social history "${HISTORY_EPISODE:+episode: $HISTORY_EPISODE}"
+
+      # The video and its script, uploaded or not, so Thomas can watch it.
+      - name: Keep the video
+        if: always() && steps.history.outcome != 'skipped'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: history-video
+          path: |
+            history/video.mp4
+            history/episode.json
+          if-no-files-found: ignore

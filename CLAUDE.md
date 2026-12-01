@@ -23,6 +23,15 @@ Long videos for the channel (Thomas, 2026-11-30, on the Hundred Years' War pilot
 video not a short") go through `youtube-video` only: a video he approved, committed to `posts/youtube/` with an entry
 in `videos.json`, uploaded as a normal public video only when run with "go: <id>", each once, logged
 (`src/youtube-video.ts`).
+The daily history video (Thomas, 2026-12-01: "I want one of the youtube uploads everyday to be a part of a longer
+youtube series uploaded as a video not a short. Just one a day but it should cover wars that oversimplified has not
+covered (especially modern wars starting after the 100 years war series). Add to the pipeline for this kind of content
+time minimums of 5 minutes AND lots of sound effects throughout the video that tie into animations") goes through
+`history.yml` and `runHistory` only (`src/history/`): the next episode of `SERIES`, never a war in
+`OVERSIMPLIFIED_COVERED`, uploaded as a normal public video, at most one a day, each episode once, and only when every
+check passed: the script's checks, two cold fact-check reads with no error, at least 5 minutes measured by ffprobe,
+`MIN_CUES_PER_MINUTE` sound effects fired by the animations, a sound in every shot, and no overlapping text. Like
+the daily Reels it posts without his approval; the gates stay. Keep these tests passing.
 The other is `page-repost` (Thomas, 2026-11-28: "Do a repost of all facebook posts that were posted more than 48 hours
 ago from this moment right now."): the Page's own Reels from before the cutoff, which stayed hidden while the Meta app
 was in Development mode, posted again on the Page only, only when run with "go", each once (`src/page-repost.ts`).

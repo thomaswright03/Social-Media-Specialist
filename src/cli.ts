@@ -17,6 +17,9 @@
 //                   subject box it uploads them as Shorts (Thomas asked, 2026-11-21); "skip: <ids or links>" leaves some out;
 //                   "test: <id or link>" uploads just that one, even while YOUTUBE_CROSSPOST is off (Thomas, 2026-11-27);
 //                   "max: N" uploads at most N this run, oldest first (Thomas, 2026-11-29, paced so it stays under YouTube's limit)
+//   history         the daily history video (src/history/): the next episode of the war series, written, fact-checked,
+//                   voiced, drawn with its sound effects and checked; HISTORY_UPLOAD=on uploads it as a normal YouTube
+//                   video when every check passed, once a day at most (Thomas, 2026-12-01); "episode: <id>" picks one
 //   page-repost     lists the Page's Reels older than 48 hours (or "before: <time>"); with "go" in the subject box it
 //                   posts each again once as a new Page Reel (Thomas asked, 2026-11-28)
 //   hitta-test      sends Hitta a low-urgency test report
@@ -45,11 +48,12 @@ import "dotenv/config";
 import { mkdir, writeFile } from "node:fs/promises";
 import { buildDraftPrompt, fullCaption, pickNext, readSite, screenDraft } from "./draft.ts";
 import { sendHittaReport, HITTA_PROJECT } from "./hitta.ts";
-import { askClaude, askClaudeReading, handleHittaRequests, libsqlQueryDb } from "./hitta-requests.ts";
+import { askClaude, askClaudeLong, askClaudeReading, handleHittaRequests, libsqlQueryDb } from "./hitta-requests.ts";
 import { crosspostOn, facebookPageClient } from "./facebook.ts";
 import { youtubeClient, youtubeCreds, youtubeOn } from "./youtube.ts";
 import { backfillYouTube } from "./youtube-backfill.ts";
 import { uploadLongVideo } from "./youtube-video.ts";
+import { runHistory } from "./history/daily.ts";
 import { repostCutoff, repostPage } from "./page-repost.ts";
 import { DISCOVERY_USAGE_STOP, call, currentToken, instagramClient, type DiscoveryState } from "./instagram.ts";
 import { playwrightRenderer } from "./render.ts";
@@ -438,6 +442,33 @@ async function main() {
     return;
   }
 
+  // Thomas, 2026-12-01: "I want one of the youtube uploads everyday to be a part of a longer youtube series uploaded
+  // as a video not a short ... time minimums of 5 minutes AND lots of sound effects". Uploads only with HISTORY_UPLOAD=on.
+  if (command === "history") {
+    const arg = (process.argv[3] ?? "").trim();
+    const episodeId = /^episode:\s*([a-z0-9-]+)/i.exec(arg)?.[1]?.toLowerCase();
+    const creds = youtubeCreds();
+    const upload = process.env.HISTORY_UPLOAD === "on";
+    if (upload && !creds) {
+      console.error("YouTube isn't set up (README, \"YouTube Shorts\").");
+      process.exit(2);
+    }
+    const { speak } = await import("./voice.ts");
+    const { chromium } = await import("playwright");
+    const dir = "history";
+    await mkdir(dir, { recursive: true });
+    const vault = connect();
+    const browser = await chromium.launch();
+    try {
+      const r = await runHistory({ vault, yt: creds ? youtubeClient(creds) : null, browser, ask: askClaudeLong, voice: async (t) => (await speak(t)).audio, log, dir, upload, episodeId, scriptFile: process.env.HISTORY_SCRIPT || undefined, workers: Number(process.env.HISTORY_WORKERS) || 3 });
+      if (r.error || (!r.skipped && r.checks.some((c) => !c.passed))) process.exitCode = 1;
+    } finally {
+      await browser.close();
+      vault.close();
+    }
+    return;
+  }
+
   // Thomas, 2026-11-28: "Do a repost of all facebook posts that were posted more than 48 hours ago from this moment
   // right now." Lists them unless the subject box says "go".
   if (command === "page-repost") {
@@ -659,7 +690,7 @@ async function main() {
   }
 
   if (command !== "run") {
-    console.error(`Unknown command "${command}". Use requests, run, publish, reel-drafts, preview, diagnose, research, accounts-test, ideas, script, produce, reel, voice-test, instagram-test, page-audit, platforms, youtube-test, youtube-backfill, youtube-video, page-repost or hitta-test.`);
+    console.error(`Unknown command "${command}". Use requests, run, publish, reel-drafts, preview, diagnose, research, accounts-test, ideas, script, produce, reel, voice-test, instagram-test, page-audit, platforms, youtube-test, youtube-backfill, youtube-video, history, page-repost or hitta-test.`);
     process.exit(2);
   }
 

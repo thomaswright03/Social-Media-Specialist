@@ -1,10 +1,13 @@
 {
   "date": "December 1, 2026",
-  "summary": "The Vault page now shows how close each platform is to making money, with an animated ring per goal and a chart of followers over time.",
+  "summary": "A long history video now goes up on YouTube every day: the next episode of a war series OverSimplified hasn't covered, at least five minutes long and full of sound effects tied to the animation.",
   "frontend": [
-    "A Goals section on this page: Instagram, Facebook, YouTube and TikTok, each with a ring that fills toward its next money milestone, the ladder of milestones after it, and the pace it is climbing at."
+    "Each day's history video shows on the History list here: the script passing its checks and fact-check, the video made (its length and how many sound effects), and the upload with its YouTube link, or why it stopped."
   ],
   "other": [
-    "Each platforms read now also saves one point a day of followers, subscribers and YouTube views, so the page can draw the climb (it starts from the hand-run check on November 29)."
+    "The series runs in order: the rest of the Hundred Years' War (Parts 2 to 4), then the Wars of the Roses and on through modern wars to the Gulf War, a few parts each for the big ones.",
+    "Claude writes each episode, two separate cold reads fact-check it, and it is only made when both find nothing wrong.",
+    "Every animation fires its own sound (marching, gallops, musket and rifle fire, cannon, explosions, planes, ships, stamps, paper and more), all made in code so nothing is borrowed; a video needs at least 12 a minute, a sound in every shot and no gap over 8 seconds.",
+    "A video uploads only when it runs at least 5 minutes (measured), no text overlaps, and every check passed; one a day at 4 AM Arizona, before the Shorts use up the channel's upload limit. Pause on this page stops it."
   ]
 }

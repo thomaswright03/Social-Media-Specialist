@@ -1,0 +1,40 @@
+{
+  "title": "The Falklands War: The Islands at the End of the World",
+  "description": "Sample episode used by the tests.",
+  "tags": ["Falklands War", "history", "animated history", "1982", "Argentina", "Britain"],
+  "sides": [
+    { "id": "uk", "name": "Britain", "color": "#2b4c8c", "emblem": "cross", "emblemColor": "#c8102e" },
+    { "id": "ar", "name": "Argentina", "color": "#6cace4", "emblem": "sun", "emblemColor": "#f6b40e" }
+  ],
+  "cast": [
+    { "id": "thatcher", "name": "Margaret Thatcher", "look": { "outfit": "#1f3a6e", "dress": true, "hair": "#c9a36a", "longHair": false } },
+    { "id": "galtieri", "name": "Leopoldo Galtieri", "look": { "outfit": "#55613d", "hat": "cap", "hatColor": "#55613d", "hair": "#444", "medals": true, "moustache": "#333" } },
+    { "id": "woodward", "name": "Sandy Woodward", "look": { "outfit": "#1b2440", "hat": "cap", "hatColor": "#1b2440", "hair": "#888" } }
+  ],
+  "places": {
+    "Stanley": { "lon": -57.85, "lat": -51.69 },
+    "San Carlos": { "lon": -59.05, "lat": -51.5 },
+    "Goose Green": { "lon": -58.97, "lat": -51.82 },
+    "Buenos Aires": { "lon": -58.38, "lat": -34.6 },
+    "Ascension Island": { "lon": -14.36, "lat": -7.95 },
+    "Portsmouth": { "lon": -1.09, "lat": 50.8 },
+    "Falkland Islands": { "lon": -59.5, "lat": -51.8, "region": true }
+  },
+  "shots": [
+    { "text": "In April 1982, a few thousand soldiers landed on a group of windswept islands with more sheep than people.", "scene": { "type": "map", "view": "falklands", "focus": "Stanley", "areas": [{ "side": "uk", "countries": ["Falkland Is."] }, { "side": "ar", "countries": ["Falkland Is."], "at": 0.5, "from": "uk" }], "arrows": [{ "side": "ar", "path": ["Goose Green", "Stanley"], "at": 0.2 }], "labels": ["Falkland Islands"], "year": "1982" } },
+    { "text": "This is the Falklands War.", "scene": { "type": "title", "title": "THE FALKLANDS WAR", "sub": "The Islands at the End of the World", "sides": ["uk", "ar"] } },
+    { "text": "Two thousand people lived there. And about six hundred thousand sheep.", "scene": { "type": "number", "big": "600,000", "small": "sheep, give or take", "crossed": "2,000" } },
+    { "text": "In Buenos Aires, General Galtieri needed a win.", "scene": { "type": "cast", "setting": "office", "chars": [{ "id": "galtieri", "pose": "point", "expr": "sly" }], "lines": [{ "who": "galtieri", "text": "The Malvinas are ours. Everybody will cheer." }], "caption": "Buenos Aires, March 1982" } },
+    { "text": "In London, Margaret Thatcher had other ideas.", "scene": { "type": "quote", "who": "thatcher", "text": "We have to recover those islands.", "expr": "angry" } },
+    { "text": "So Britain sent a task force eight thousand miles south.", "scene": { "type": "map", "view": "world", "arrows": [{ "side": "uk", "path": ["Portsmouth", "Ascension Island", "Falkland Islands"], "at": 0.1, "dur": 0.7 }], "ships": [{ "from": "Portsmouth", "to": "Ascension Island", "side": "uk", "kind": "modern", "at": 0.1 }], "title": "8,000 miles" } },
+    { "text": "At sea, the war turned deadly fast.", "scene": { "type": "naval", "kind": "modern", "left": { "side": "uk" }, "right": { "side": "ar" }, "winner": "left", "caption": "May 1982", "stamp": { "text": "SUNK", "at": 0.7 } } },
+    { "text": "Argentine jets came in low over the water.", "scene": { "type": "battle", "terrain": "beach", "left": { "side": "uk", "kind": "rifle" }, "right": { "side": "ar", "kind": "rifle" }, "planes": { "side": "ar", "kind": "jet", "bomb": true }, "caption": "Bomb Alley" } },
+    { "text": "Then the paratroopers marched on Goose Green.", "scene": { "type": "battle", "terrain": "hill", "left": { "side": "uk", "kind": "rifle", "charge": true }, "right": { "side": "ar", "kind": "rifle" }, "winner": "left", "stamp": { "text": "TAKEN" } } },
+    { "text": "Here is how the two sides lined up.", "scene": { "type": "versus", "left": { "side": "uk" }, "right": { "side": "ar" }, "rows": [{ "label": "Killed", "left": "255", "right": "649" }, { "label": "Days of war", "left": "74", "right": "74" }] } },
+    { "text": "On the fourteenth of June, Stanley surrendered.", "scene": { "type": "document", "title": "Instrument of Surrender", "year": "14 June 1982", "lines": ["All Argentine forces surrender", "Arms to be laid down"], "seals": ["uk", "ar"] } },
+    { "text": "In seventy four days it was over.", "scene": { "type": "timeline", "events": [{ "year": "2 Apr", "label": "Invasion", "side": "ar" }, { "year": "2 May", "label": "Belgrano sunk", "side": "uk" }, { "year": "21 May", "label": "San Carlos landings", "side": "uk" }, { "year": "14 Jun", "label": "Surrender", "side": "uk" }], "caption": "74 days" } },
+    { "text": "Who was in charge?", "scene": { "type": "tree", "nodes": [{ "id": "t", "name": "Thatcher", "who": "thatcher" }, { "id": "w", "name": "Woodward", "who": "woodward", "parent": "t", "note": "Task force" }, { "id": "g", "name": "Galtieri", "who": "galtieri", "note": "Junta" }], "highlight": ["w"] } },
+    { "text": "Galtieri was out within days.", "scene": { "type": "cast", "setting": "street", "chars": [{ "id": "galtieri", "action": "flee", "expr": "shock" }, { "id": "thatcher", "action": "celebrate", "expr": "smile" }], "stamp": { "text": "RESIGNED" } } },
+    { "text": "Next time: the Iran-Iraq War.", "scene": { "type": "end", "label": "NEXT TIME", "title": "Eight Years of Trenches", "sub": "The Iran-Iraq War" } }
+  ]
+}
