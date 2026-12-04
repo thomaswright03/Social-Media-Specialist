@@ -123,6 +123,22 @@ describe("past Instagram Reels onto YouTube", () => {
     expect(r.uploaded.map((u) => u.media.id)).toEqual(["3"]);
   });
 
+  it("skips a Reel the pipeline already sent to YouTube (or YouTube refused), matched by its Instagram link or id", async () => {
+    const vault = await memoryVault();
+    // Reel 2: posted by an hourly run and uploaded with it; Reel 3: YouTube refused it then, so it is never sent again.
+    await vault.logAction({ kind: "posted", summary: "Posted a explainer Reel to Instagram (it passed every check; you lifted the approval step on Nov 21).", detail: "https://www.instagram.com/reel/CODE2/", target: "subject-a" }, NOW);
+    await vault.logAction({ kind: "posted", summary: "Posted the explainer Reel to YouTube as a Short.", detail: "https://www.youtube.com/shorts/x", target: "subject-a" }, NOW);
+    await vault.logAction({ kind: "posted", summary: "Posted a satisfying Reel to Instagram (it passed every check; you lifted the approval step on Nov 21).", detail: "3", target: "subject-b" }, NOW);
+    await vault.logAction({ kind: "post_failed", summary: "Posted the satisfying Reel to Instagram, but YouTube refused it.", detail: "quota", target: "subject-b", ok: false }, NOW);
+    // Reel 1: posted by an hourly run while YouTube was off, so it still goes up.
+    await vault.logAction({ kind: "posted", summary: "Posted a ad Reel to Instagram (it passed every check; you lifted the approval step on Nov 21).", detail: "https://www.instagram.com/reel/CODE1/", target: "subject-c" }, NOW);
+    await vault.logAction({ kind: "posted", summary: "Posted the ad Reel to the Facebook Page.", detail: "fb", target: "subject-c" }, NOW);
+    const yt = fakeYt();
+    const r = await backfillYouTube({ vault, ig: fakeIg(), yt: yt.client, log: () => {}, skip: [], go: true, fetchImpl: cdn, now: NOW });
+    expect(r.already).toBe(2);
+    expect(r.uploaded.map((u) => u.media.id)).toEqual(["1"]);
+  });
+
   it("uploads at most max a run, oldest first, and the rest go next time (Thomas, 2026-11-29)", async () => {
     const vault = await memoryVault();
     const yt = fakeYt();

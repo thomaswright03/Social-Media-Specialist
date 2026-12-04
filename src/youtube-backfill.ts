@@ -54,7 +54,20 @@ export async function backfillYouTube(d: { vault: Vault; ig: InstagramClient; yt
   const ytDone = new Set(actions.filter((a) => /YouTube/.test(a.summary.replace(/"[^"]*"/g, "")) && (a.kind === "posted" || a.kind === "post_failed") && a.target).map((a) => a.target!));
   const posts = await d.vault.posts(`"igMediaId" IS NOT NULL`);
   const postByMedia = new Map(posts.map((p) => [p.igMediaId!, p.id]));
-  const done = (m: Media) => ytDone.has(igTarget(m.id)) || (postByMedia.has(m.id) && ytDone.has(postByMedia.get(m.id)!));
+  // The pipeline's own Reels (src/pipeline/reel.ts) log both the Instagram post and the YouTube upload against
+  // the Reel's subject, with the Instagram link (or id) as the Instagram post's detail. Without this, every Reel
+  // the hourly runs had already sent to YouTube since 2026-11-29 waited here to go up a second time.
+  const subjectByMedia = new Map<string, string>();
+  for (const a of actions) {
+    if (a.kind !== "posted" || !a.target || !a.detail || !/\bto Instagram\b/.test(a.summary.replace(/"[^"]*"/g, ""))) continue;
+    subjectByMedia.set(a.detail.trim().replace(/\/+$/, ""), a.target);
+  }
+  const subjectOf = (m: Media) => subjectByMedia.get(m.id) ?? (m.permalink ? subjectByMedia.get(m.permalink.trim().replace(/\/+$/, "")) : undefined);
+  const done = (m: Media) => {
+    if (ytDone.has(igTarget(m.id)) || (postByMedia.has(m.id) && ytDone.has(postByMedia.get(m.id)!))) return true;
+    const subject = subjectOf(m);
+    return subject !== undefined && ytDone.has(subject);
+  };
 
   const result: BackfillResult = { planned: [], uploaded: [], failed: [], already: 0, stoppedForQuota: false };
   for (const m of reels) {
