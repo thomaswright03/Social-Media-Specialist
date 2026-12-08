@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { collisionAudio, counterText, crusherGoal, FINISH_WINDOW, physicsPlan, physicsProblems, physicsRuntime, physicsStory, PHYSICS_KINDS, simulate, tuneRun, type PhysicsPlan } from "../src/pipeline/physics.ts";
+import { PALETTES, raceStarts, RACE_GAP, rng, collisionAudio, counterText, crusherGoal, FINISH_WINDOW, physicsPlan, physicsProblems, physicsRuntime, physicsStory, PHYSICS_KINDS, simulate, tuneRun, type PhysicsPlan } from "../src/pipeline/physics.ts";
 import { composeHtml, timeline } from "../src/pipeline/compose.ts";
 
 describe("satisfying videos as physics (Thomas, 2026-11-20)", () => {
@@ -129,6 +129,18 @@ describe("satisfying videos as physics (Thomas, 2026-11-20)", () => {
     expect(r.plan?.palette).toBe("neon");
   });
 
+  it("starts the race balls at random spots, well apart (Thomas, 2026-12-08: they mirrored each other's path)", () => {
+    const firsts = new Set<number>();
+    for (let seed = 1; seed <= 6; seed++) {
+      const xs = raceStarts(4, 100, 980, rng(seed));
+      for (const a of xs) for (const b of xs) if (a !== b) expect(Math.abs(a - b)).toBeGreaterThanOrEqual(RACE_GAP);
+      const f = simulate({ kind: "race", balls: 4 }, 1, seed).frames[0]!.b;
+      firsts.add(f[0]!);
+      for (let i = 0; i < f.length; i += 4) for (let j = i + 4; j < f.length; j += 4) expect(Math.abs(f[i]! - f[j]!)).toBeGreaterThan(RACE_GAP - 20);
+    }
+    expect(firsts.size).toBeGreaterThan(4);
+  });
+
   describe("the crushers (Thomas, 2026-11-30: \"add audio to both / ... post one of each of these a day\")", () => {
     it.each(["piston-press", "jaw-crusher"] as const)("%s turns one ball into the goal, crushing from the first second", (kind) => {
       const run = tuneRun({ kind, balls: 150 }, 35).run!;
@@ -156,11 +168,58 @@ describe("satisfying videos as physics (Thomas, 2026-11-20)", () => {
     });
 
     it("starts as a chain reaction, then climbs faster and faster", () => {
-      const run = simulate({ kind: "piston-press", balls: 200 }, 35);
-      const n = (s: number) => run.frames[Math.round(s * 30)]!.n;
-      expect(n(6)).toBeGreaterThanOrEqual(6);
-      expect(n(run.doneAt!) - n(run.doneAt! / 2)).toBeGreaterThan(3 * n(run.doneAt! / 2));
-    }, 60_000);
+      // The first ball's start is random now (Thomas, 2026-12-08), so this looks at several runs, not one.
+      const early: number[] = [];
+      for (let seed = 1; seed <= 8; seed++) {
+        const run = simulate({ kind: "piston-press", balls: 200 }, 35, seed);
+        const n = (s: number) => run.frames[Math.round(s * 30)]!.n;
+        early.push(n(6));
+        if (run.doneAt != null) expect(n(run.doneAt) - n(run.doneAt / 2)).toBeGreaterThan(3 * n(run.doneAt / 2));
+      }
+      early.sort((a, b) => a - b);
+      expect(early[4]).toBeGreaterThanOrEqual(4);
+    }, 120_000);
+
+    it("puts the first piston ball somewhere new each time, coming in at an angle (Thomas, 2026-12-08)", () => {
+      const starts = new Set<string>();
+      for (let seed = 1; seed <= 5; seed++) {
+        const run = simulate({ kind: "piston-press", balls: 100 }, 2, seed);
+        const [x0, y0] = run.frames[0]!.b;
+        const [x1, y1] = run.frames[3]!.b;
+        starts.add(`${x0},${y0}`);
+        // Not straight across: it moves up or down as well as sideways.
+        expect(Math.abs(y1! - y0!) + Math.abs(x1! - x0!)).toBeGreaterThan(20);
+        expect(run.events.find((e) => e.kind === "crush")!.t).toBeLessThan(1.5);
+      }
+      expect(starts.size).toBe(5);
+      // The two balls out of a crush don't come out side by side and mirror each other.
+      const run = simulate({ kind: "piston-press", balls: 100 }, 3, 2);
+      const k = run.frames.findIndex((f) => f.n >= 2 && f.b.length === 8);
+      const [ax, ay, , , bx, by] = run.frames[k]!.b;
+      const [ax2, ay2, , , bx2, by2] = run.frames[k + 3]!.b;
+      const da = Math.atan2(ay2! - ay!, ax2! - ax!);
+      const db = Math.atan2(by2! - by!, bx2! - bx!);
+      expect(Math.abs(da - db)).toBeGreaterThan(0.02);
+    });
+
+    it("starts the jaws open, ready to clamp, and turns everything one clamp catches into one colour (Thomas, 2026-12-08)", () => {
+      const run = tuneRun({ kind: "jaw-crusher", balls: 150 }, 35).run!;
+      expect(run.frames[0]!.a[1]).toBeGreaterThan(0.9);
+      // Each bite's new balls share one colour, the next one along.
+      const bites = run.events.filter((e) => e.kind === "crush").map((e) => Math.ceil(e.t * 30));
+      expect(bites.length).toBeGreaterThan(2);
+      const colours = (f: number) => new Set(run.frames[f]!.b.filter((_, i) => i % 4 === 3));
+      expect([...colours(bites[0]!)]).toEqual([1]);
+      const many = PALETTES.neon.colors.length;
+      bites.slice(1, 5).forEach((f, i) => {
+        const next = (i + 2) % many;
+        const before = colours(f - 1);
+        const now = colours(f);
+        // The only colour that can appear is this clamp's, and it does.
+        expect(now.has(next)).toBe(true);
+        for (const c of now) if (!before.has(c)) expect(c).toBe(next);
+      });
+    }, 120_000);
 
     it("keeps the pistons slow (\"make the pistons slower moving\"), however the run is tuned", () => {
       for (const tempo of [1, 1.25, 1.5, 1.9]) {
