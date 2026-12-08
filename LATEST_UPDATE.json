@@ -1,7 +1,9 @@
 {
   "date": "December 8, 2026",
   "summary": "Three fixes to the satisfying physics Reels: race balls start apart, the clamp rings start open and turn each catch one colour, and the piston videos open at random.",
-  "frontend": [],
+  "frontend": [
+    "Nothing changes on this page; the satisfying Reels in History look different from the next physics Reel on (random race starts, open clamp rings, random piston openings)."
+  ],
   "other": [
     "Ball races: the balls start at random spots across the top, at least 140 px apart, with a small random push, so they no longer fall side by side and copy each other's path on the first lap.",
     "Clamp rings (jaw crusher): the video opens with the rings open and ready to clamp, the first ball drifting inside one, and they snap shut on it at 1 second. Every ball caught in one clamp becomes the same colour, the next one in the palette.",
