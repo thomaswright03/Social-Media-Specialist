@@ -1,10 +1,10 @@
 {
-  "date": "December 4, 2026",
-  "summary": "The YouTube catch-up of older Reels no longer counts Reels that are already on YouTube, so none goes up twice.",
-  "frontend": [
-    "A Goals section on this page: Instagram, Facebook, YouTube and TikTok, each with a ring that fills toward its next money milestone, the ladder of milestones after it, and the pace it is climbing at."
-  ],
+  "date": "December 8, 2026",
+  "summary": "Three fixes to the satisfying physics Reels: race balls start apart, the clamp rings start open and turn each catch one colour, and the piston videos open at random.",
+  "frontend": [],
   "other": [
-    "YouTube catch-up: a Reel the hourly runs posted and already sent to YouTube (or that YouTube refused then) now counts as done. It matched only Reels sent by the catch-up itself or by your approved posts, so every Reel since November 29 was waiting to be uploaded a second time; none had been yet."
+    "Ball races: the balls start at random spots across the top, at least 140 px apart, with a small random push, so they no longer fall side by side and copy each other's path on the first lap.",
+    "Clamp rings (jaw crusher): the video opens with the rings open and ready to clamp, the first ball drifting inside one, and they snap shut on it at 1 second. Every ball caught in one clamp becomes the same colour, the next one in the palette.",
+    "Pistons: the first ball starts at a random spot and comes into a random piston's chamber at an angle, still crushed in the first second. The two balls out of each crush come out at their own random spots and headings instead of side by side."
   ]
 }

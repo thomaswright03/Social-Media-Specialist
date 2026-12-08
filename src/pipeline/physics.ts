@@ -206,8 +206,13 @@ function simulateCrusher(plan: PhysicsPlan, seconds: number, seed: number, tempo
   const jaws: { side: number; half: number; segs: Matter.Body[] }[] = [];
   let theta = 0;
   let phi = JAWS.open;
-  // Shut from the start, so nothing bites until the clock reaches the first bite.
-  let closed = plan.kind === "jaw-crusher";
+  let closed = false;
+  // Every clamp turns all the balls it caught into one shared colour, the next in the palette (Thomas, 2026-12-08:
+  // "if purple green and yellow balls get clamped at once then they should all change to orange").
+  let bites = 0;
+  // The jaw-crusher's first ball waits inside the open right ring, drifting slowly, until the first bite; [x, y, vx, vy]
+  // in the jaws' own frame, so it turns with them.
+  let waiting: { b: (typeof balls)[number]; x: number; y: number; vx: number; vy: number } | null = null;
   // Thomas wanted the pistons slow ("make the pistons slower moving"), so a faster piston run moves the balls faster
   // instead and its presses barely speed up.
   const period = plan.kind === "piston-press" ? PISTONS.period / Math.min(tempo, 1) : JAWS.period / tempo;
@@ -226,10 +231,35 @@ function simulateCrusher(plan: PhysicsPlan, seconds: number, seed: number, tempo
       machineBodies.add(block).add(head);
       pistons.push({ a, ux, uy, head, pos: rest, phase: ((i / n + 0.3 + rand() * 0.1) * period), hit: 0, pending: [] });
     }
-    // The first ball starts in the first piston's chamber, heading for the block, and the press starts at 0.3 s:
-    // the first crush is the hook.
-    pistons[0]!.phase = period - 0.3;
-    add(CX + PISTONS.anvil + 35, CY + (rand() - 0.5) * 30, 0, Math.PI);
+    // The first ball starts at a random spot in the open middle, heading at a random angle for a random piston's
+    // chamber, and that piston starts its press just before the ball gets there: the first crush is still the hook,
+    // but no two videos open the same way (Thomas, 2026-12-08: "it bounces straight left to right to start the video
+    // ... make it so new balls including the first are placed and moving randomly").
+    // The block sits between the middle and each chamber, so the ball comes in from the open gap beside the chamber.
+    const first = pistons[Math.floor(rand() * n)]!;
+    const side = rand() < 0.5 ? -1 : 1;
+    const sa = first.a + side * ((28 + rand() * 10) * Math.PI) / 180;
+    const sd = anvil + 50 + rand() * (rest - anvil - 110);
+    const sx = CX + Math.cos(sa) * sd;
+    const sy = CY + Math.sin(sa) * sd;
+    const along = anvil + CRUSH_BALL + 20 + rand() * 50;
+    const across = (rand() - 0.5) * 50;
+    const tx = CX + first.ux * along - first.uy * across;
+    const ty = CY + first.uy * along + first.ux * across;
+    const arrive = Math.hypot(tx - sx, ty - sy) / (speed * 60);
+    // The press is timed so the head reaches just behind the ball as it gets to the middle of the chamber.
+    const reach = along + CRUSH_BALL + 20;
+    let lo = 0;
+    let hi = 1;
+    for (let k = 0; k < 30; k++) {
+      const m = (lo + hi) / 2;
+      if (rest - (rest - anvil) * m * m * (3 - 2 * m) > reach) lo = m;
+      else hi = m;
+    }
+    // Every piston shifts by the same amount, so they keep pressing one after another round the circle.
+    const shift = lo * PRESS * period - arrive - first.phase;
+    for (const p of pistons) p.phase = ((((p.phase + shift) / period) % 1) + 1) % 1 * period;
+    add(sx, sy, 0, Math.atan2(ty - sy, tx - sx));
     scene.machine = { kind: "pistons", angles: pistons.map((p) => p.a), hw, ht, rest, anvil };
   } else {
     const { ring, th, segs } = JAWS;
@@ -240,8 +270,17 @@ function simulateCrusher(plan: PhysicsPlan, seconds: number, seed: number, tempo
         for (const s of parts) machineBodies.add(s);
         jaws.push({ side, half, segs: parts });
       }
-    // One ball, shut inside the right ring until the first bite (FIRST_BITE), which is the hook.
-    add(CX + ring, CY + 10, 0, -Math.PI / 2 + (rand() - 0.5) * 0.4);
+    // The jaws start open, ready to clamp (Thomas, 2026-12-08), with one ball drifting in the middle of the right ring;
+    // they snap shut on it at FIRST_BITE, which is the hook. The middle of each ring stays clear of the jaws however
+    // open they are (135 px), so the ball is never touched before the bite.
+    const a0 = rand() * Math.PI * 2;
+    const d0 = rand() * 25;
+    const a1 = rand() * Math.PI * 2;
+    const wx = ring + 20 + Math.cos(a0) * d0;
+    const wy = Math.sin(a0) * d0;
+    const b0 = add(CX + wx, CY + wy, 0, 0);
+    Matter.Body.setVelocity(b0, { x: 0, y: 0 });
+    waiting = { b: b0, x: wx, y: wy, vx: Math.cos(a1) * 40, vy: Math.sin(a1) * 40 };
     scene.machine = { kind: "jaws", ring, th };
   }
   // The jaws start shut with the ball inside and bite at FIRST_BITE; then the cycle carries on from the bite. The
@@ -289,10 +328,11 @@ function simulateCrusher(plan: PhysicsPlan, seconds: number, seed: number, tempo
     for (const q of [...p.pending]) {
       if (p.pos <= q.along + CRUSH_BALL + PISTONS.ht) continue;
       p.pending.splice(p.pending.indexOf(q), 1);
-      for (const s of [-1, 1]) {
-        const across = q.across + s * CRUSH_BALL * 1.1;
-        const x = CX + p.ux * q.along - p.uy * across;
-        const y = CY + p.uy * q.along + p.ux * across;
+      // Each comes out at its own random spot in the chamber, never side by side, so the two don't mirror each other.
+      const spots = [-1, 1].map((s) => ({ s, along: clamp(q.along + (rand() - 0.5) * 20, anvil + CRUSH_BALL + 4, rest - CRUSH_BALL - 4), across: clamp(q.across + s * CRUSH_BALL * (1.2 + rand() * 1.2), -hw / 2 + CRUSH_BALL, hw / 2 - CRUSH_BALL) }));
+      for (const { s, along: qa, across } of spots) {
+        const x = CX + p.ux * qa - p.uy * across;
+        const y = CY + p.uy * qa + p.ux * across;
         // While there are only a few, each new ball heads for the chamber that will be pressing when it gets there, so
         // the start is a chain reaction rather than one or two balls wandering for long seconds (the first try took
         // 10 s to make 4). After that it's left to chance, and the count climbs from how full the circle is.
@@ -309,7 +349,13 @@ function simulateCrusher(plan: PhysicsPlan, seconds: number, seed: number, tempo
             if (off < best) (best = off), (n = o);
           }
         }
-        const ang = Math.atan2(CY + n.uy * mid - y, CX + n.ux * mid - x) + (rand() - 0.5) * 0.2;
+        // Aimed at a random point across the target's face, a little off line; once the chain has started, any way out
+        // of the chamber at random.
+        const off = (rand() - 0.5) * 24;
+        const ang =
+          balls.length < CHAIN_UNTIL
+            ? Math.atan2(CY + n.uy * mid + n.ux * off - y, CX + n.ux * mid - n.uy * off - x) + (rand() - 0.5) * 0.12
+            : p.a + (s * Math.PI) / 2 + (rand() - 0.5) * 1.6;
         add(x, y, q.gen + 1, ang, spawned++ % colours);
       }
       events.push({ t, kind: "spawn", strength: 0.6 });
@@ -341,12 +387,15 @@ function simulateCrusher(plan: PhysicsPlan, seconds: number, seed: number, tempo
         n++;
         for (let k = 0; k < 2; k++) {
           const ang = rand() * Math.PI * 2;
-          add(CX + x + (b.position.x - CX - x) * 0.6 + Math.cos(ang) * CRUSH_BALL * 1.6, CY + y + (b.position.y - CY - y) * 0.6 + Math.sin(ang) * CRUSH_BALL * 1.6, b.gen + 1, ang);
+          add(CX + x + (b.position.x - CX - x) * 0.6 + Math.cos(ang) * CRUSH_BALL * 1.6, CY + y + (b.position.y - CY - y) * 0.6 + Math.sin(ang) * CRUSH_BALL * 1.6, b.gen + 1, ang, (bites + 1) % colours);
         }
         break;
       }
     }
-    if (n) events.push({ t, kind: "crush", strength: Math.min(1, 0.5 + 0.02 * n) }, { t, kind: "spawn", strength: 0.7 });
+    if (n) {
+      bites++;
+      events.push({ t, kind: "crush", strength: Math.min(1, 0.5 + 0.02 * n) }, { t, kind: "spawn", strength: 0.7 });
+    }
   };
   if (jaws.length) placeJaws();
 
@@ -384,10 +433,11 @@ function simulateCrusher(plan: PhysicsPlan, seconds: number, seed: number, tempo
           p.hit = Math.max(0, p.hit - dt * 4);
         });
       } else {
-        const ph = ((t + machineStart) % period) / period;
+        // Before the first cycle starts the jaws stay open; the first cycle shuts them exactly at FIRST_BITE.
+        const raw = (t + machineStart) / period;
+        const ph = raw < 0 ? 0 : raw % 1;
         theta += JAWS.turn * tempo * dt;
-        if (t < FIRST_BITE) phi = 0;
-        else if (doneAt != null) phi = Math.min(JAWS.open, phi + dt * 2);
+        if (doneAt != null) phi = Math.min(JAWS.open, phi + dt * 2);
         else if (ph < 0.55) phi = JAWS.open;
         else if (ph < 0.72) phi = JAWS.open * (1 - ((ph - 0.55) / 0.17) ** 2);
         else if (ph < 0.85) phi = 0;
@@ -396,11 +446,19 @@ function simulateCrusher(plan: PhysicsPlan, seconds: number, seed: number, tempo
           closed = true;
           bite();
         }
-        if (phi > 0 || (t >= FIRST_BITE && t - dt < FIRST_BITE)) closed = false;
+        if (phi > 0) closed = false;
         placeJaws();
+        if (waiting && !balls.includes(waiting.b)) waiting = null;
+        if (waiting) {
+          waiting.x += waiting.vx * dt;
+          waiting.y += waiting.vy * dt;
+          const [x, y] = rot(waiting.x, waiting.y, theta);
+          Matter.Body.setPosition(waiting.b, { x: CX + x, y: CY + y });
+          Matter.Body.setVelocity(waiting.b, { x: 0, y: 0 });
+        }
       }
       for (const b of balls) {
-        if (b.trapped != null) continue;
+        if (b.trapped != null || b === waiting?.b) continue;
         const v = Matter.Body.getSpeed(b) || 1;
         Matter.Body.setVelocity(b, { x: (b.velocity.x / v) * speed, y: (b.velocity.y / v) * speed });
       }
@@ -531,7 +589,12 @@ export function simulate(plan: PhysicsPlan, seconds: number, seed = 1, tempo = 1
       Matter.Composite.add(world, Matter.Bodies.rectangle(CX + 250, 1270, 420, 18, { isStatic: true, angle: -0.32, friction: 0, restitution: 0.3 }));
       scene.walls.push([CX - 460, 1261, 420, 18, 0.32], [CX + 40, 1261, 420, 18, -0.32]);
       const nb = int(plan.balls, 4, 2, 4);
-      for (let k = 0; k < nb; k++) add(ball(CX + (k - (nb - 1) / 2) * 70 + (rand() - 0.5) * 10, 430, RACE_BALL, k, 0.55));
+      // Spread out at random (Thomas, 2026-12-08): side by side they mirrored each other's path down the first lap.
+      for (const [k, x] of raceStarts(nb, left - 40 + RACE_BALL + 10, right + 40 - RACE_BALL - 10, rand).entries()) {
+        const b = ball(x, 410 + rand() * 50, RACE_BALL, k, 0.55);
+        Matter.Body.setVelocity(b, { x: (rand() - 0.5) * 6, y: rand() * 2 });
+        add(b);
+      }
       counter = 0;
       engine.gravity.y = 0.45 * tempo;
     }
@@ -671,6 +734,24 @@ export function simulate(plan: PhysicsPlan, seconds: number, seed = 1, tempo = 1
   }
   Matter.Engine.clear(engine);
   return { plan, seconds, fps, frames, scene, events, doneAt, winner, tempo, kicks };
+}
+
+/** Where the race's balls start: random spots across the top, at least RACE_GAP apart, never in step. */
+export const RACE_GAP = 140;
+export function raceStarts(n: number, lo: number, hi: number, rand: () => number): number[] {
+  for (let tries = 0; tries < 200; tries++) {
+    const xs: number[] = [];
+    for (let k = 0; k < n; k++) xs.push(lo + rand() * (hi - lo));
+    if (xs.every((x, i) => xs.every((y, j) => i === j || Math.abs(x - y) >= RACE_GAP))) return xs;
+  }
+  // Fallback: evenly spread with a random offset, shuffled so the colours aren't always in order.
+  const step = (hi - lo) / n;
+  const xs = Array.from({ length: n }, (_, k) => lo + step * (k + 0.2 + rand() * 0.6));
+  for (let i = xs.length - 1; i > 0; i--) {
+    const j = Math.floor(rand() * (i + 1));
+    [xs[i], xs[j]] = [xs[j]!, xs[i]!];
+  }
+  return xs;
 }
 
 /** What's wrong with a plan before it's run; an empty list when it can run. */
