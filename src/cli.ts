@@ -63,13 +63,14 @@ import { MIN_ACCOUNTS, MIN_LOOKED_PER_GROUP } from "./pipeline/gates.ts";
 import { RESEARCH_FORMATS, accountsFor, parseAccounts } from "./pipeline/research-accounts.ts";
 import { runIdeas } from "./pipeline/ideas.ts";
 import { runScript } from "./pipeline/script.ts";
-import { DAILY_FORMATS, LIVE_SERIES, dailyScene, nextFormat, runReel, seriesForSlot } from "./pipeline/reel.ts";
+import { DAILY_FORMATS, LIVE_SERIES, nextFormat, pickScene, runReel, SCENE_GAP_DAYS, seriesForSlot } from "./pipeline/reel.ts";
 import { NIGHT_DESK, nextEpisode, SERIES, seriesProgress, type SeriesPick } from "./pipeline/series.ts";
 import { azDayStart, countToday, decideRun, EXTRA_MARK, REELS_TODAY_ROW, type DayCount } from "./schedule.ts";
 import { runProduce } from "./pipeline/produce.ts";
 import { ENTERTAINMENT, isFormat, SCENE_TEXT, type Format } from "./pipeline/formats.ts";
 import { syncLatestUpdate } from "./latest-update.ts";
 import { refreshPlatforms } from "./platforms.ts";
+import { reelEval } from "./reel-eval.ts";
 import { Vault } from "./vault.ts";
 import { soundEffect, speak } from "./voice.ts";
 
@@ -185,7 +186,7 @@ async function main() {
 
   if (command === "reel") {
     // One Reel of a format from idea to Instagram. "next" (reels.yml, every hour from 6 AM) makes the day's next
-    // one only while today has fewer than five posts (src/schedule.ts); "slot" is its old name.
+    // one only while today has fewer than DAILY_TARGET posts (src/schedule.ts); "slot" is its old name.
     const raw = (process.argv[3] || process.env.REEL_FORMAT || "").trim().toLowerCase();
     // "extra-N" (reels.yml, "extra"): a satisfying physics Reel on top of the day's five (EXTRA_MARK, src/schedule.ts).
     const extra = /^extra-\d+$/.test(raw);
@@ -232,9 +233,9 @@ async function main() {
           if (series) format = "story";
           else log(`${SERIES[live]!.name} has no episodes left to make, so this slot is a ${format} again.`);
         }
-        // One piston and one jaw-crusher Reel a day (DAILY_SCENES).
-        if (format === "satisfying" && !series) scene = dailyScene(await vault.scenesSince(azDayStart(now)).catch(() => []));
-        log(series ? `This run makes ${SERIES[series.id]!.name}, episode ${series.episode}.` : `This run makes a ${format}${scene ? `, the ${scene} scene of the day` : ""}.`);
+        // No physics scene twice in SCENE_GAP_DAYS days (pickScene, the eval of 2026-12-24).
+        if (format === "satisfying" && !series) scene = pickScene(await vault.sceneHistory(new Date(now.getTime() - (SCENE_GAP_DAYS + 4) * 86_400_000)).catch(() => []), now);
+        log(series ? `This run makes ${SERIES[series.id]!.name}, episode ${series.episode}.` : `This run makes a ${format}${scene ? `, the ${scene} scene (not posted in the last ${SCENE_GAP_DAYS} days)` : ""}.`);
         await saveToday(decision.why, format);
       }
       if (bySeries) {
@@ -521,6 +522,18 @@ async function main() {
       console.log(`\n${p.productName ?? "Wright AI Solutions"}: ${p.headline}\n${p.subline ?? ""}\n\n${fullCaption(p)}\n\nImage saved to preview.jpg (nothing saved to the Vault, nothing posted).`);
     } finally {
       await renderer.close();
+      vault.close();
+    }
+    return;
+  }
+
+  // Read only: every Reel's numbers on Instagram, the Page and YouTube, and the Vault's records of them, for an eval.
+  if (command === "reel-eval") {
+    const vault = connect();
+    try {
+      const token = await currentToken(vault, { log }).catch(() => null);
+      await reelEval({ vault, token: token?.token ?? null, log });
+    } finally {
       vault.close();
     }
     return;

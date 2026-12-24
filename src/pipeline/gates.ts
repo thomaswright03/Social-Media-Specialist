@@ -546,6 +546,11 @@ export const SAFE = { top: 220, bottom: 420, right: 140, left: 60 } as const;
  * as the final slide").
  */
 export const END_CARD = 2.2;
+/**
+ * A satisfying physics Reel's shots, in seconds, before the end card (the eval, 2026-12-24: the median viewer left
+ * after 7 to 11 s of 35, so most never saw the finish). Not shorter: the slow pistons need about 26 s to reach 200.
+ */
+export const SATISFYING_SECONDS = [20, 28] as const;
 export const CTA = /\b(follow|link in (the )?bio|comment|save this|share this|send this|tap|visit|try it|watch (the )?next)\b/i;
 
 export function gatePrepublish(m: MediaFacts, boxes: TextBox[], p: Packaging, learned: Check[] = [], seconds: readonly [number, number] = [30, 60]): GateResult {
@@ -702,4 +707,54 @@ export function mayAutoPost(v: { prepublish: GateResult | null; paused: boolean 
   if (!v.prepublish) return { ok: false, why: "the pre-publish checks haven't run" };
   if (!v.prepublish.passed) return { ok: false, why: `pre-publish checks failed: ${v.prepublish.checks.filter((c) => !c.passed).map((c) => c.name).join("; ")}` };
   return { ok: true, why: "every pre-publish check passed" };
+}
+
+// --- Fresh hooks (the eval, 2026-12-24) ---------------------------------------
+// The account used "Can 1 ball really become 200?" or close to it 41 times, and Instagram recommends less from
+// accounts that post near-identical Reels. A hook (the caption's first line, the cover, the opening's words on
+// screen) may not repeat one posted in the last HOOK_MEMORY_DAYS days. "Repeat" is measured on the words that carry
+// meaning: numbers count as one word, "one" is a number, plurals and filler ("really", "just") don't count, and a
+// hook repeats when 75% of the shorter one's words are in the other.
+
+export const HOOK_MEMORY_DAYS = 14;
+const FILLER = new Set(["a", "an", "the", "really", "just", "will", "by", "of", "to", "in", "on", "this", "that", "it", "its", "is", "be", "and", "or", "with", "your", "you", "do", "does", "did", "so", "all", "into", "before", "after", "for", "at"]);
+
+/** A hook's meaning-carrying words, for comparing hooks. */
+export function hookWords(text: string): string[] {
+  const words = text
+    .toLowerCase()
+    .replace(/[\u2019']/g, "")
+    .replace(/\d[\d,.]*/g, " # ")
+    .split(/[^a-z#]+/)
+    .filter(Boolean)
+    .map((w) => (w === "one" || w === "single" ? "#" : w))
+    .map((w) => (w.length > 3 && w.endsWith("s") && !w.endsWith("ss") ? w.slice(0, -1) : w))
+    .filter((w) => !FILLER.has(w));
+  return [...new Set(words)];
+}
+
+/** The recent hook that `hook` repeats, or null. */
+export function repeatedHook(hook: string, recent: readonly string[]): string | null {
+  const a = hookWords(hook);
+  if (a.length < 2) return null;
+  for (const r of recent) {
+    const b = hookWords(r);
+    if (b.length < 2) continue;
+    const [short, long] = a.length <= b.length ? [a, b] : [b, a];
+    const shared = short.filter((w) => long.includes(w)).length;
+    if (shared / short.length >= 0.75) return r;
+  }
+  return null;
+}
+
+/** The check that none of these hooks repeats one posted in the last HOOK_MEMORY_DAYS days. */
+export function freshHookCheck(hooks: (string | null | undefined)[], recent: readonly string[]): Check {
+  const hits = hooks
+    .map((h) => (h?.trim() ? { h: h.trim(), r: repeatedHook(h, recent) } : null))
+    .filter((x): x is { h: string; r: string } => Boolean(x?.r));
+  return check(
+    `A hook not posted in the last ${HOOK_MEMORY_DAYS} days`,
+    hits.length === 0,
+    hits.length ? hits.map((x) => `"${x.h}" repeats "${x.r}"; write a new hook with a different question, not new numbers in the old one`).join("; ") : undefined,
+  );
 }

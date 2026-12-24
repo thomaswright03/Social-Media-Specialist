@@ -16,7 +16,8 @@ import { SITE_URL } from "../site.ts";
 import type { YouTubeClient } from "../youtube.ts";
 import type { Product, Vault } from "../vault.ts";
 import type { Format } from "./formats.ts";
-import { CTA, captionLines, check, contentChecks, gate, gatePrepublish, mayAutoPost, type GateResult, type Packaging } from "./gates.ts";
+import { PHYSICS_KINDS } from "./physics.ts";
+import { CTA, captionLines, SATISFYING_SECONDS, check, contentChecks, gate, gatePrepublish, mayAutoPost, type GateResult, type Packaging } from "./gates.ts";
 import { runIdeas, type IdeasResult } from "./ideas.ts";
 import { SERIES, SERIES_SECONDS, type SeriesPick } from "./series.ts";
 import type { ProduceResult } from "./produce.ts";
@@ -28,28 +29,30 @@ type Ask = (prompt: string) => Promise<string>;
 export const DAILY_FORMATS = ["explainer", "satisfying", "ad"] as const satisfies readonly Format[];
 
 /**
- * The day's mix (Thomas, 2026-11-21: five a day "with variety of content"), so
- * no two in a row are the same. No daily ad since 2026-11-29 (Thomas: "Let's
- * remove the daily requirement for an ad and replace it with one of those videos
- * that is doing really well that kind of content like the balls"): the ad's slot
- * is a satisfying physics Reel, the format getting the most views. An ad can
- * still be made on demand (social.yml, format "ad"). From 6 AM each hourly run
- * makes the next one in turn until the day has five posts (src/schedule.ts); a
- * Reel that fails a check is followed by the next format, so one stubborn format
- * can't hold up the day. The fifth slot is the live series' episode (SERIES_SLOT).
+ * The day's mix. Since 2026-12-24 it is physics only (Thomas, on the eval, "I trust you. Make changes and merge"):
+ * the eval found explainers at a median of 87 Instagram views with 77% gone by 3 s, on every platform, while physics
+ * Reels drew every view the account got. Before that it was satisfying and explainer in turn (2026-11-21: five a day
+ * "with variety of content"), and before 2026-11-29 a daily ad. An explainer or an ad can still be made on demand
+ * (social.yml or reels.yml with a format). From 6 AM the hourly runs make the next one until the day has
+ * DAILY_TARGET posts (src/schedule.ts).
  */
-export const DAILY_MIX = ["satisfying", "explainer", "satisfying", "explainer", "satisfying"] as const satisfies readonly Format[];
+export const DAILY_MIX = ["satisfying", "satisfying"] as const satisfies readonly Format[];
 
 /**
- * The physics scenes made every day (Thomas, 2026-11-30, on the piston and jaw-crusher samples: "post one of each of
- * these a day"). The day's satisfying Reels from the schedule make them until each has gone out today, the one tried
- * least first, so one that keeps failing doesn't hold up the other; after that a satisfying Reel picks its own scene.
+ * Which physics scene the day's next Reel uses: never one posted in the last SCENE_GAP_DAYS days when another is
+ * free (the eval, 2026-12-24: Instagram cut the account's reach on Dec 4 after days of near-identical piston and
+ * jaw-crusher Reels; this replaced "one piston and one jaw crusher every day" from 2026-11-30). Among the free
+ * scenes, the one tried least in the last day goes first (so one that keeps failing doesn't hold up the rest), then
+ * the one posted longest ago. When all were posted within the gap, the one posted longest ago.
  */
-export const DAILY_SCENES = ["piston-press", "jaw-crusher"] as const;
-export function dailyScene(today: readonly { scene: string; posted: boolean }[]): string | null {
-  const left = DAILY_SCENES.filter((s) => !today.some((r) => r.scene === s && r.posted));
-  const tries = (s: string) => today.filter((r) => r.scene === s).length;
-  return [...left].sort((a, b) => tries(a) - tries(b))[0] ?? null;
+export const SCENE_GAP_DAYS = 3;
+export function pickScene(history: readonly { scene: string; posted: boolean; at: string }[], now: Date, scenes: readonly string[] = PHYSICS_KINDS): string {
+  const gap = SCENE_GAP_DAYS * 86_400_000;
+  const lastPosted = (s: string) => Math.max(0, ...history.filter((h) => h.scene === s && h.posted).map((h) => Date.parse(h.at) || 0));
+  const triedToday = (s: string) => history.filter((h) => h.scene === s && !h.posted && now.getTime() - (Date.parse(h.at) || 0) < 86_400_000).length;
+  const free = scenes.filter((s) => now.getTime() - lastPosted(s) >= gap);
+  const pool = free.length ? free : [...scenes];
+  return [...pool].sort((a, b) => (free.length ? triedToday(a) - triedToday(b) : 0) || lastPosted(a) - lastPosted(b) || scenes.indexOf(a) - scenes.indexOf(b))[0]!;
 }
 
 /** The format of the day's next Reel, after `tries` started today. */
@@ -62,7 +65,9 @@ export const nextFormat = (tries: number): Format => DAILY_MIX[tries % DAILY_MIX
  * and once all its episodes are posted or passed over the slot goes back to
  * DAILY_MIX.
  */
-export const LIVE_SERIES: string | null = "night-desk";
+// Off since 2026-12-24 (the eval: physics only; the four parts that went out got 11 to 145 views). "series" by hand
+// still makes The Night Desk's next episode.
+export const LIVE_SERIES: string | null = null;
 export const SERIES_SLOT = 4;
 /** Each outro promises the next part tomorrow, so a part that fails is tried again that day, up to this many times. */
 export const SERIES_DAY_TRIES = 3;
@@ -117,7 +122,7 @@ export async function runPrepublish(d: { vault: Vault; ask: Ask; produced: Produ
   const learned = await learnedChecks(d.vault, 6, { caption: packaging.caption, coverText: packaging.coverText, keywords: packaging.keywords }, d.ask);
   // Every word that goes out, checked by code: no person reads it first (contentChecks).
   const words = [packaging.caption, packaging.coverText, p.script?.caption, ...(p.script?.shots ?? []).flatMap((s) => [s.line, s.onScreenText, s.onScreen]), ...p.shots.map((s) => s.onScreenText), ...p.boxes.map((b) => b.text)];
-  const g = gatePrepublish(p.facts, p.boxes, packaging, [...learned, ...contentChecks(words)], p.series ? SERIES_SECONDS : undefined);
+  const g = gatePrepublish(p.facts, p.boxes, packaging, [...learned, ...contentChecks(words)], p.series ? SERIES_SECONDS : p.format === "satisfying" ? SATISFYING_SECONDS : undefined);
   const recordId = await d.vault.saveStage({ stage: 6, subject: p.subject, attempt: 1, passed: g.passed, output: packaging, gate: g, input: { facts: p.facts, boxes: p.boxes.length } }, now());
   const failed = g.checks.filter((c) => !c.passed);
   d.log?.(`Stage 6 (Pre-publish): ${g.passed ? "every check passed" : `${failed.length} checks failed (${failed.map((c) => `${c.name}${c.detail ? `: ${c.detail}` : ""}`).join("; ")})`}.`);

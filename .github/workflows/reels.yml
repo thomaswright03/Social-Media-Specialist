@@ -1,10 +1,10 @@
-# Five posts a day (Thomas, 2026-11-21: "I want the AI to post 5 times a day
-# with variety of content. It can start doing so without my approval. I am
-# lifting that gate."; 2026-11-23: "making content and posting it starting at
-# 6am everyday until there's 5 posts a day"). Every hour from 6 AM to 9 PM
-# Arizona time a run does `npx social reel next`: when today has fewer than
-# five posts on Instagram (his approved ones count), it makes the day's next
-# Reel (DAILY_MIX in src/pipeline/reel.ts): idea, script, video and the
+# Two physics Reels a day since the eval of 2026-12-24 (Thomas: "I trust you.
+# Make changes and merge"); five a day of mixed formats before (2026-11-21: "I
+# want the AI to post 5 times a day ... I am lifting that gate."). Every hour
+# from 6 AM to 9 PM Arizona time a run does `npx social reel next`: when today
+# has fewer than DAILY_TARGET posts on Instagram (his approved ones count) and
+# the last went out at least POST_GAP_HOURS ago, it makes the day's next Reel
+# (DAILY_MIX and pickScene in src/pipeline/reel.ts): idea, script, video and the
 # pre-publish checks, each behind its gate. A Reel that passes every check goes
 # out on its own as a normal Reel, then to the Facebook Page (CLAUDE.md). One
 # that fails a gate is followed by the next hour's, up to MAX_TRIES a day
@@ -18,7 +18,7 @@ on:
   schedule:
     # At :03 past every hour from 6 AM to 9 PM in Arizona (UTC-7 all year), away
     # from the other employees' runs. A run takes about half an hour, and one
-    # that finds today already has five stops in a minute.
+    # that finds today needs nothing stops in a minute.
     - cron: "3 13-23 * * *"
     - cron: "3 0-4 * * *"
   workflow_dispatch:
@@ -41,7 +41,7 @@ on:
         type: string
         default: ""
       extra:
-        description: Extra satisfying physics Reels to make and post now, on top of the day's five (they don't count toward them)
+        description: Extra satisfying physics Reels to make and post now, on top of the day's two (they don't count toward them)
         type: choice
         default: none
         options: [none, "1", "2", "3", "4", "5"]
@@ -70,7 +70,7 @@ jobs:
       fail-fast: false
       matrix:
         # A scheduled run makes the day's next one if today needs it; by hand, the one asked for or all three.
-        # "extra" (Thomas, 2026-11-29): that many satisfying Reels on top of the day's five, one after another.
+        # "extra" (Thomas, 2026-11-29): that many satisfying Reels on top of the day's two, one after another.
         format: ${{ fromJSON(github.event_name == 'schedule' && '["next"]' || (inputs.extra == '1' && '["extra-1"]') || (inputs.extra == '2' && '["extra-1","extra-2"]') || (inputs.extra == '3' && '["extra-1","extra-2","extra-3"]') || (inputs.extra == '4' && '["extra-1","extra-2","extra-3","extra-4"]') || (inputs.extra == '5' && '["extra-1","extra-2","extra-3","extra-4","extra-5"]') || (inputs.format != 'all' && format('["{0}"]', inputs.format) || '["explainer","satisfying","ad"]')) }}
     env:
       VAULT_DATABASE_URL: ${{ secrets.VAULT_DATABASE_URL }}

@@ -644,6 +644,43 @@ export class Vault {
     return [...out.values()];
   }
 
+  /** Every Reel with a physics scene started since `since`: its scene, whether it was posted, and when it started (pickScene). */
+  async sceneHistory(since: Date): Promise<{ scene: string; posted: boolean; at: string }[]> {
+    await this.ensureTables();
+    const rs = await this.db.execute({
+      sql: `SELECT s."subject", s."input", s."createdAt", EXISTS (SELECT 1 FROM "SocialAction" a WHERE a."target" = s."subject" AND a."kind" = 'posted') AS "posted" FROM "SocialStage" s WHERE s."stage" = 2 AND s."subject" LIKE 'reel:%' AND s."input" LIKE '%"scene":%' AND s."createdAt" >= ? ORDER BY s."createdAt"`,
+      args: [vaultNow(since)],
+    });
+    const out = new Map<string, { scene: string; posted: boolean; at: string }>();
+    for (const r of rs.rows) {
+      let input: { scene?: unknown } = {};
+      try {
+        input = JSON.parse(String(r.input ?? "{}"));
+      } catch {}
+      if (typeof input.scene === "string" && !out.has(String(r.subject))) out.set(String(r.subject), { scene: input.scene, posted: Number(r.posted) === 1, at: iso(r.createdAt) ?? "" });
+    }
+    return [...out.values()];
+  }
+
+  /** The hook (the caption's first line) and cover text of every Reel posted since `since`, newest first. */
+  async recentHooks(since: Date): Promise<string[]> {
+    await this.ensureTables();
+    const rs = await this.db.execute({
+      sql: `SELECT s."output" FROM "SocialStage" s WHERE s."stage" = 6 AND s."passed" = 1 AND s."createdAt" >= ? AND EXISTS (SELECT 1 FROM "SocialAction" a WHERE a."target" = s."subject" AND a."kind" = 'posted') ORDER BY s."createdAt" DESC`,
+      args: [vaultNow(since)],
+    });
+    const out: string[] = [];
+    for (const r of rs.rows) {
+      let p: { caption?: unknown; coverText?: unknown } = {};
+      try {
+        p = JSON.parse(String(r.output ?? "{}"));
+      } catch {}
+      const first = typeof p.caption === "string" ? p.caption.trim().split("\n")[0]!.trim() : "";
+      for (const t of [first, typeof p.coverText === "string" ? p.coverText.trim() : ""]) if (t && !out.includes(t)) out.push(t);
+    }
+    return out;
+  }
+
   async reelsTriedSince(since: Date): Promise<number> {
     await this.ensureTables();
     const rs = await this.db.execute({ sql: `SELECT COUNT(DISTINCT "subject") AS n FROM "SocialStage" WHERE "stage" = 2 AND "subject" LIKE 'reel:%' AND "createdAt" >= ?`, args: [vaultNow(since)] });

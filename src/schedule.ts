@@ -1,9 +1,11 @@
-// Five posts a day, made from 6 AM until there are five (Thomas, 2026-11-23:
-// "I want it to be making content and posting it starting at 6am everyday
-// until there's 5 posts a day"). There are no fixed times: from 6 AM to 9 PM
-// Arizona time (UTC-7 all year) reels.yml runs every hour, and each run makes
-// and posts one Reel unless today already has five on Instagram (counting
-// what Thomas approved for today). A Reel that fails a check is simply
+// Two posts a day since 2026-12-24 (the eval, which Thomas approved: "I trust
+// you. Make changes and merge"); five a day from 2026-11-23 ("making content and
+// posting it starting at 6am everyday until there's 5 posts a day") until
+// Instagram cut the account's reach on Dec 4 after days of near-identical
+// Reels. There are no fixed times: from 6 AM to 9 PM Arizona time (UTC-7 all
+// year) reels.yml runs every hour, and each run makes and posts one Reel unless
+// today already has DAILY_TARGET on Instagram (counting what Thomas approved for
+// today) or the last post went out less than POST_GAP_HOURS ago. A Reel that fails a check is simply
 // followed by the next run's, up to MAX_TRIES a day. A post Thomas approves
 // goes out at the next free hour of the day (one an hour); the Vault's copy of
 // nextSlot (src/lib/social.ts) must match, since approving there picks it.
@@ -16,12 +18,14 @@ const HOUR_MS = 3600_000;
 export const REELS_TODAY_ROW = "reels-today";
 
 /** Posts a day, everything on Instagram counted. */
-export const DAILY_TARGET = 5;
+export const DAILY_TARGET = 2;
+/** Hours between the day's posts, so the two don't land back to back. */
+export const POST_GAP_HOURS = 6;
 /** The day's runs: the first starts at 6 AM, the last at 9 PM (Arizona). */
 export const DAY_START_HOUR = 6;
 export const DAY_END_HOUR = 21;
 /** Reels the specialist starts in one day at most, so failed checks can't run up the bill. */
-export const MAX_TRIES = 10;
+export const MAX_TRIES = 5;
 /** Minutes past the hour an approved post is set for, so the hourly :29 run posts it. */
 export const POST_MINUTE = 20;
 
@@ -60,6 +64,8 @@ export type DayCount = {
   tries: number;
   target: number;
   maxTries: number;
+  /** When today's latest post went out on Instagram, or null. */
+  lastPostAt?: string | null;
 };
 
 export type DayDecision = { make: boolean; why: string };
@@ -70,6 +76,8 @@ export function decideRun(c: DayCount, now: Date): DayDecision {
   if (hour < DAY_START_HOUR) return { make: false, why: `It's before ${DAY_START_HOUR} AM; the day's Reels start then.` };
   if (c.posted + c.approvedLater >= c.target)
     return { make: false, why: `Today has its ${c.target}: ${c.posted} posted${c.approvedLater ? ` and ${c.approvedLater} of yours still to go out` : ""}.` };
+  const since = c.lastPostAt ? (now.getTime() - Date.parse(c.lastPostAt)) / HOUR_MS : Infinity;
+  if (since < POST_GAP_HOURS) return { make: false, why: `The last post went out ${since.toFixed(1)} hours ago; the next waits until ${POST_GAP_HOURS} hours have passed.` };
   if (c.tries >= c.maxTries) return { make: false, why: `${c.tries} Reels were started today, the most it makes in a day; it starts again tomorrow at ${DAY_START_HOUR} AM.` };
   return { make: true, why: `Today has ${c.posted} of ${c.target} posted${c.approvedLater ? ` plus ${c.approvedLater} of yours to come` : ""}, so it makes another.` };
 }
@@ -88,7 +96,9 @@ export async function countToday(vault: Pick<Vault, "posts" | "reelsTriedSince">
   const media = listMedia ? await listMedia() : [];
   const approved = await vault.posts(`"state" IN ('approved','publishing') AND "scheduledFor" IS NOT NULL AND "scheduledFor" < ?`, [vaultNow(end)]);
   const extras = vault.actions ? (await vault.actions(300)).filter((a) => a.summary.startsWith(EXTRA_MARK) && Date.parse(a.createdAt) >= start.getTime() && Date.parse(a.createdAt) < end.getTime()) : [];
-  const posted = Math.max(0, media.filter((m) => Date.parse(m.timestamp) >= start.getTime() && Date.parse(m.timestamp) < end.getTime()).length - extras.filter((a) => a.ok).length);
+  const todays = media.filter((m) => Date.parse(m.timestamp) >= start.getTime() && Date.parse(m.timestamp) < end.getTime());
+  const posted = Math.max(0, todays.length - extras.filter((a) => a.ok).length);
+  const last = todays.map((m) => Date.parse(m.timestamp)).filter((t) => t <= now.getTime()).sort((a, b) => b - a)[0];
   const tries = Math.max(0, (await vault.reelsTriedSince(start)) - extras.length);
-  return { date: new Date(start.getTime() - AZ_OFFSET_MS).toISOString().slice(0, 10), posted, approvedLater: approved.length, tries, target: DAILY_TARGET, maxTries: MAX_TRIES };
+  return { date: new Date(start.getTime() - AZ_OFFSET_MS).toISOString().slice(0, 10), posted, approvedLater: approved.length, tries, target: DAILY_TARGET, maxTries: MAX_TRIES, lastPostAt: last ? new Date(last).toISOString() : null };
 }

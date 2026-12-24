@@ -75,6 +75,12 @@ describe("stage 2: ideas", () => {
     await vault.logAction({ kind: "posted", summary: "Posted", target: r.subject, ok: true }, NOW);
     expect(await vault.scenesSince(new Date(NOW.getTime() - 60_000))).toEqual([{ scene: "escape-rings", posted: true }]);
     expect(await vault.scenesSince(new Date(NOW.getTime() + 60_000))).toEqual([]);
+    // With when each started, for pickScene's three-day gap.
+    expect(await vault.sceneHistory(new Date(NOW.getTime() - 60_000))).toMatchObject([{ scene: "escape-rings", posted: true, at: expect.stringMatching(/^20/) }]);
+    // The hooks of posted Reels, for freshHookCheck: the caption's first line and the cover text.
+    await vault.saveStage({ stage: 6, subject: r.subject, attempt: 1, passed: true, output: { caption: "Can 1 ball become 200?\nMade with AI.", coverText: "EVERY CRUSH MAKES TWO" }, gate: null }, NOW);
+    await vault.saveStage({ stage: 6, subject: "reel:never-posted", attempt: 1, passed: true, output: { caption: "Unposted hook" }, gate: null }, NOW);
+    expect(await vault.recentHooks(new Date(NOW.getTime() - 60_000))).toEqual(["Can 1 ball become 200?", "EVERY CRUSH MAKES TWO"]);
   });
 
   it("fails entertainment ideas that sell", async () => {

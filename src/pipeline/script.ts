@@ -11,7 +11,7 @@
 // separate call each and become checks too.
 import type { Product, Vault } from "../vault.ts";
 import { AD_SHOTS, adOpeningChecks, EARS_ONLY, EXPLAINER_SHOTS, formatBrief, gateFormat, NARRATED, type Choice, type FormatDraft } from "./formats.ts";
-import { check, clarityChecks, gate, gateOpening, gateScript, type Check, type GateResult, type Opening, type RetellReads, type Script, type ScriptReview, type Shot, type SoundOffReads } from "./gates.ts";
+import { captionLines, SATISFYING_SECONDS, check, clarityChecks, freshHookCheck, gate, gateOpening, gateScript, HOOK_MEMORY_DAYS, type Check, type GateResult, type Opening, type RetellReads, type Script, type ScriptReview, type Shot, type SoundOffReads } from "./gates.ts";
 import { isYes } from "./ideas.ts";
 import { sourceChecks, sourcesText, sourceTexts, type NewsItem, type SourceText } from "./news.ts";
 import { researchBrief } from "./research.ts";
@@ -212,7 +212,10 @@ export async function runScript(d: { vault: Vault; products: Product[]; ask: Ask
   // What stage 1 found for this format (not one list for every format).
   const patterns = await researchBrief(d.vault, choice.format);
   const lessons = (await d.vault.lessons()).filter((l) => l.kind !== "pattern");
-  const lessonText = lessons.length ? `What earlier stages learned:\n${lessons.map((l) => `- (${l.kind}) ${l.text}`).join("\n")}` : "";
+  // Hooks posted in the last two weeks, which this one may not repeat (freshHookCheck).
+  const recentHooks = await d.vault.recentHooks(new Date((d.now?.() ?? new Date()).getTime() - HOOK_MEMORY_DAYS * 86_400_000)).catch(() => [] as string[]);
+  const hookText = recentHooks.length ? `Hooks posted in the last ${HOOK_MEMORY_DAYS} days. Yours must be a different question, not one of these with new numbers or new words (code checks this):\n${recentHooks.slice(0, 30).map((h) => `- ${h}`).join("\n")}` : "";
+  const lessonText = [lessons.length ? `What earlier stages learned:\n${lessons.map((l) => `- (${l.kind}) ${l.text}`).join("\n")}` : "", hookText].filter(Boolean).join("\n\n");
 
   const writeScript = async (opening: Opening, premise: string, brief: string, supplied: SourceText[]): Promise<ScriptResult> => {
     // Stage 4. A retry revises the last draft (fix the failures, keep the rest),
@@ -234,7 +237,7 @@ export async function runScript(d: { vault: Vault; products: Product[]; ask: Ask
         }),
       gate: async (s) => {
         if (s) lastDraft = s;
-        const base = gateScript(s, opening, await reviewScript(s, cold), await learnedChecks(d.vault, 4, s, cold), choice.series ? { seconds: SERIES_SECONDS, allow: OUTRO } : {});
+        const base = gateScript(s, opening, await reviewScript(s, cold), await learnedChecks(d.vault, 4, s, cold), choice.series ? { seconds: SERIES_SECONDS, allow: OUTRO } : choice.format === "satisfying" ? { seconds: SATISFYING_SECONDS } : {});
         const shots = [...(s?.shots ?? [])].sort((a, b) => (a.start ?? 0) - (b.start ?? 0));
         const intended = s?.story?.trim() || `${premise}\nHow it ends: ${s?.payoff ?? ""}`;
         const reads = shots.length ? await retellReads(shots, intended, cold) : null;
@@ -243,7 +246,8 @@ export async function runScript(d: { vault: Vault; products: Product[]; ask: Ask
         const sourced = choice.format === "explainer" ? sourceChecks(s ?? {}, supplied) : [];
         const ears = EARS_ONLY[choice.format] ? [earsCheck("Listeners who only hear the voice follow it (2 of 3)", await listenReads(shots, intended, cold))] : [];
         const plain = choice.format === "ad" ? [earsCheck("Every line is plainly worded (2 of 3 cold readers)", await plainReads(shots, cold))] : [];
-        return gate([...base.checks, ...clarity, ...ears, ...plain, check("Has a caption", Boolean(s?.caption?.trim())), ...fmt.checks, ...sourced]);
+        const fresh = freshHookCheck([s?.caption?.trim() ? captionLines(s.caption)[0] : null], recentHooks);
+        return gate([...base.checks, ...clarity, ...ears, ...plain, check("Has a caption", Boolean(s?.caption?.trim())), fresh, ...fmt.checks, ...sourced]);
       },
       input: { premise, format: reel.format, product: product?.name ?? null },
       // Each revision fixes what the review found, so the script gets more rounds.
@@ -283,7 +287,8 @@ export async function runScript(d: { vault: Vault; products: Product[]; ask: Ask
       gate: async (o) => {
         const g0 = gateOpening(o, await soundOffReads(o, cold), await learnedChecks(d.vault, 3, o, cold), NARRATED[choice.format]);
         // An ad opens on its whole question, plainly (Thomas, 2026-11-27: "make the scripts muuuch simpler for the ads").
-        const g = choice.format === "ad" ? gate([...g0.checks, ...adOpeningChecks(choice, o)]) : g0;
+        const fresh = freshHookCheck((o?.shots ?? []).map((x) => x.onScreenText), recentHooks);
+        const g = gate([...g0.checks, ...(choice.format === "ad" ? adOpeningChecks(choice, o) : []), fresh]);
         if (!EARS_ONLY[choice.format]) return g;
         return gate([...g.checks, earsCheck("The opening's words alone say what the video is about (2 of 3 listeners)", await topicReads(o, pick.sentence, cold))]);
       },

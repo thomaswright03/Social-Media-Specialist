@@ -29,13 +29,18 @@ was in Development mode, posted again on the Page only, only when run with "go",
 
 Exception, the pipeline's own Reels (Thomas, 2026-11-21: "I want the AI to post 5 times a day with variety of
 content. It can start doing so without my approval. I am lifting that gate."; before that, since 2026-11-10, they
-went out only as Trial Reels). `reels.yml` runs every hour from 6 AM to 9 PM Arizona and makes the day's next Reel (`DAILY_MIX` in `src/pipeline/reel.ts`, mixed
-formats; no daily ad since 2026-11-29, when Thomas swapped it for another satisfying physics Reel) until today has five posts on Instagram (Thomas, 2026-11-23: "making content and posting it starting at 6am
-everyday until there's 5 posts a day"; `decideRun`/`countToday` in `src/schedule.ts`, at most `MAX_TRIES` Reels started a day).
+went out only as Trial Reels). Since the eval of 2026-12-24 (Thomas: "I trust you. Make changes and merge"; Instagram
+cut the account's reach on Dec 4 after days of near-identical Reels, and explainers drew a median of 87 views):
+`reels.yml` runs every hour from 6 AM to 9 PM Arizona and makes the day's next Reel, physics only (`DAILY_MIX` in
+`src/pipeline/reel.ts`), until today has two posts on Instagram, at least 6 hours apart (`DAILY_TARGET`,
+`POST_GAP_HOURS`, `decideRun`/`countToday` in `src/schedule.ts`, at most `MAX_TRIES` Reels started a day). No physics
+scene twice in 3 days (`pickScene`), no hook posted in the last 14 days (`freshHookCheck` in gates.ts, stages 3 and
+4), and physics Reels run 20 to 28 s (`SATISFYING_SECONDS`). Keep those tests passing. `npx social reel-eval`
+(social.yml) is a read-only dump of every Reel's numbers for the next eval.
 Each goes out on its own as a normal Reel, then to the Facebook Page (and YouTube once it's
 on), only when `mayAutoPost` in `src/pipeline/gates.ts` says yes: every stage-6 check passed and the specialist
 isn't paused. The quality gates stay; he lifted only his approval. Each Reel posts once; only a refusal before the
-publish step starts over with a fresh upload (the backup plan above). Drafts on the Vault page (feed posts and the videos he adds) keep the approval rule above. Extra Reels run by hand (reels.yml "extra", Thomas, 2026-11-29: "Post 5 new physics reels today on top of what already is gettinf posted") post the same way but don't count toward the five or `MAX_TRIES` (`EXTRA_MARK` in `src/schedule.ts`). An extras run can keep to one physics scene (reels.yml `scene`, REEL_SCENE; Thomas, 2026-11-30, on the "3 RINGS LEFT" Reel: "Post 3 more reels with this theme today"): the ideas and script prompts name it and `physicsPlan` refuses any other. One piston-press and one jaw-crusher Reel go out a day (Thomas, 2026-11-30: "post one of each of these a day"): the schedule's satisfying Reels make them until each has posted today (`DAILY_SCENES`/`dailyScene` in `src/pipeline/reel.ts`); keep the pistons slow ("make the pistons slower moving", tested). His approved posts count toward the five; one he approves goes out at the next free hour from 6 AM (`nextSlot` in `src/schedule.ts`, same as the Vault's). Keep the tests
+publish step starts over with a fresh upload (the backup plan above). Drafts on the Vault page (feed posts and the videos he adds) keep the approval rule above. Extra Reels run by hand (reels.yml "extra", Thomas, 2026-11-29: "Post 5 new physics reels today on top of what already is gettinf posted") post the same way but don't count toward the two or `MAX_TRIES` (`EXTRA_MARK` in `src/schedule.ts`). An extras run can keep to one physics scene (reels.yml `scene`, REEL_SCENE; Thomas, 2026-11-30, on the "3 RINGS LEFT" Reel: "Post 3 more reels with this theme today"): the ideas and script prompts name it and `physicsPlan` refuses any other. The piston-press and jaw-crusher scenes (Thomas, 2026-11-30) take their turn in `pickScene` instead of going out every day; keep the pistons slow ("make the pistons slower moving", tested), which is why a piston Reel's goal is 100 to 200. His approved posts count toward the two; one he approves goes out at the next free hour from 6 AM (`nextSlot` in `src/schedule.ts`, same as the Vault's). Keep the tests
 for `mayAutoPost` passing.
 
 ## Story series (Thomas, 2026-11-23)
@@ -44,7 +49,8 @@ for `mayAutoPost` passing.
 next part like Part 2 tomorrow! ... Each part must be at least one minute long and can be between 1 and 2 minutes."
 Requirements in `pipeline/series/REQUIREMENTS.md`, checks in `src/pipeline/series.ts`: a brief per part, the outro
 names the next part (the only part number allowed), 60 to 120 s, each part still a complete story read cold. Parts go
-out in order, one a day in the fifth slot (`LIVE_SERIES`), retried rather than skipped. Keep the tests passing.
+out in order, one a day in the fifth slot while `LIVE_SERIES` names a series, retried rather than skipped. It is null
+since the eval of 2026-12-24 (physics only); "series" by hand still makes the next part. Keep the tests passing.
 
 ## The pipeline's gates are code (Thomas, 2026-11-10)
 
