@@ -8,7 +8,7 @@ import { outsideLine } from "../src/pipeline/research.ts";
 import type { IdeasResult } from "../src/pipeline/ideas.ts";
 import type { ProduceResult } from "../src/pipeline/produce.ts";
 import { reelAssets } from "../src/pipeline/produce.ts";
-import { DAILY_MIX, dailyScene, nextFormat, packageReel, runReel } from "../src/pipeline/reel.ts";
+import { DAILY_MIX, nextFormat, packageReel, pickScene, runReel, SCENE_GAP_DAYS } from "../src/pipeline/reel.ts";
 import type { FacebookPageClient } from "../src/facebook.ts";
 import type { YouTubeClient } from "../src/youtube.ts";
 import type { ScriptResult } from "../src/pipeline/script.ts";
@@ -381,17 +381,10 @@ describe("the daily Reel", () => {
   });
 });
 
-describe("five posts a day", () => {
-  it("mixes five with no format twice in a row, no ad, and the ad's old slot a satisfying Reel (Thomas, 2026-11-29)", () => {
-    expect(DAILY_MIX).toHaveLength(5);
-    const f = [...DAILY_MIX];
-    expect(f).not.toContain("ad");
-    expect(f.filter((x) => x === "satisfying")).toHaveLength(3);
-    expect(f.every((x, i) => i === f.length - 1 || x !== f[i + 1])).toBe(true);
-  });
-
-  it("makes the next format in turn (tries 4 to 6 are usually the live series)", () => {
-    expect([0, 1, 2, 3, 4, 5].map(nextFormat)).toEqual(["satisfying", "explainer", "satisfying", "explainer", "satisfying", "satisfying"]);
+describe("two physics Reels a day (the eval, 2026-12-24)", () => {
+  it("makes only satisfying physics Reels: no explainer, no ad", () => {
+    expect(DAILY_MIX).toEqual(["satisfying", "satisfying"]);
+    expect([0, 1, 2, 3, 4].map(nextFormat)).toEqual(["satisfying", "satisfying", "satisfying", "satisfying", "satisfying"]);
   });
 });
 
@@ -429,14 +422,24 @@ describe("what an automatic post may say (security check, 2026-11-21)", () => {
   });
 });
 
-describe("one piston and one jaw-crusher Reel a day (Thomas, 2026-11-30: \"post one of each of these a day\")", () => {
-  it("makes each until it has gone out today, the one tried least first, then lets the Reel pick", () => {
-    expect(dailyScene([])).toBe("piston-press");
-    expect(dailyScene([{ scene: "piston-press", posted: false }])).toBe("jaw-crusher");
-    expect(dailyScene([{ scene: "piston-press", posted: true }])).toBe("jaw-crusher");
-    expect(dailyScene([{ scene: "piston-press", posted: true }, { scene: "jaw-crusher", posted: false }, { scene: "jaw-crusher", posted: false }])).toBe("jaw-crusher");
-    expect(dailyScene([{ scene: "piston-press", posted: true }, { scene: "jaw-crusher", posted: true }])).toBeNull();
-    // Scenes he asked for as extras count too, and other scenes don't matter.
-    expect(dailyScene([{ scene: "escape-rings", posted: true }, { scene: "jaw-crusher", posted: true }])).toBe("piston-press");
+describe("no physics scene twice in three days (the eval, 2026-12-24)", () => {
+  const now = new Date("2026-12-24T20:00:00Z");
+  const ago = (h: number) => new Date(now.getTime() - h * 3600_000).toISOString();
+  it("skips scenes posted in the last three days and takes the one posted longest ago", () => {
+    expect(SCENE_GAP_DAYS).toBe(3);
+    expect(pickScene([], now)).toBe("escape-rings");
+    const h = [
+      { scene: "escape-rings", posted: true, at: ago(10) },
+      { scene: "growing-ball", posted: true, at: ago(30) },
+      { scene: "multiply", posted: true, at: ago(50) },
+      { scene: "race", posted: true, at: ago(100) },
+      { scene: "piston-press", posted: true, at: ago(80) },
+    ];
+    expect(pickScene(h, now)).toBe("jaw-crusher");
+    expect(pickScene([...h, { scene: "jaw-crusher", posted: true, at: ago(2) }], now)).toBe("race");
+  });
+  it("moves past a free scene that keeps failing today, and repeats only when every scene was posted within the gap", () => {
+    expect(pickScene([{ scene: "escape-rings", posted: false, at: ago(1) }], now, ["escape-rings", "race"])).toBe("race");
+    expect(pickScene([{ scene: "escape-rings", posted: true, at: ago(5) }, { scene: "race", posted: true, at: ago(20) }], now, ["escape-rings", "race"])).toBe("race");
   });
 });

@@ -766,6 +766,8 @@ export function physicsProblems(plan: PhysicsPlan | null): string[] {
   range(plan.rings, 3, 14, "rings");
   range(plan.gap, 18, 70, "gap");
   if (plan.kind === "multiply") range(plan.balls, 60, 250, "balls");
+  // The pistons stay slow (Thomas, 2026-11-30), so in a 20 to 28 s Reel (SATISFYING_SECONDS) they reach 200 at most.
+  else if (plan.kind === "piston-press") range(plan.balls, 100, 200, "balls");
   else if (isCrusher(plan.kind)) range(plan.balls, 100, 300, "balls");
   else range(plan.balls, 1, 4, "balls");
   if (plan.counter != null && (typeof plan.counter !== "string" || !plan.counter.includes("{n}") || plan.counter.length > 24)) p.push('counter is short text with {n} in it, like "{n} RINGS LEFT" (at most 24 characters).');

@@ -8,15 +8,15 @@ sound carry it. It never sells, and the caption says it was made with AI.
 <!-- ideas -->
 Format: a satisfying physics video. It is entertainment: no selling, no product, no business.
 
-How it's made, which is why the rules below exist: code runs a real physics simulation of one of six scenes, about 35 seconds, one continuous shot with no voice, and every collision plays a note. The scenes:
+How it's made, which is why the rules below exist: code runs a real physics simulation of one of six scenes, 20 to 28 seconds (short, so most viewers see the finish; the eval of 2026-12-24 found the median viewer left after 7 to 11 s of 35), one continuous shot with no voice, and every collision plays a note. The scenes:
 - escape-rings: a ball bounces inside spinning rings, each with a gap, and breaks out ring by ring.
 - growing-ball: a ball bounces inside a circle and grows on every bounce until it fills it.
 - multiply: every ball that hits the wall makes a new one, so the count doubles faster and faster until the balls fill the whole circle.
 - race: coloured balls race down a field of pegs for three laps; one wins.
-- piston-press: one ball in a circle ringed by six slow pistons; a piston pushes the balls in front of it into a striped block and crushes them with a crunch, two balls pop out of every crushed one, and the count climbs toward a goal of 100 to 300.
+- piston-press: one ball in a circle ringed by six slow pistons; a piston pushes the balls in front of it into a striped block and crushes them with a crunch, two balls pop out of every crushed one, and the count climbs toward a goal of 100 to 200.
 - jaw-crusher: one ball in a circle around a turning crusher, two rings that open like jaws and snap shut; every ball caught in a bite becomes two of a new colour, and the count climbs toward a goal of 100 to 300.
 
-The crushers (Thomas, 2026-11-30) are the scenes the biggest satisfying accounts grow on: a machine the viewer can see working, a rule they get in the first second (every crush makes two), and a number to beat. Their hook names the goal as a bet: "CAN 1 BALL BECOME 200?" A crusher pitch is that bet in plain words a stranger gets without seeing the video, not a description of the machine: "Every time these pistons crush a ball, two pop out: can one ball become 200?" or "This crusher turns every ball it bites into two; can one ball become 300 before the video ends?" Never explain hinges, rings or blocks in the pitch.
+The crushers (Thomas, 2026-11-30) are the scenes the biggest satisfying accounts grow on: a machine the viewer can see working, a rule they get in the first second (every crush makes two), and a number to beat. Their hook names the goal as a bet, and every Reel asks it a new way: the account posted "CAN 1 BALL BECOME 200?" or close to it 41 times, and Instagram shows less of an account that repeats itself (code now refuses a hook posted in the last 14 days) A crusher pitch is that bet in plain words a stranger gets without seeing the video, not a description of the machine: "Every time these pistons crush a ball, two pop out: can one ball become 200?" or "This crusher turns every ball it bites into two; can one ball become 300 before the video ends?" Never explain hinges, rings or blocks in the pitch.
 
 Every video needs an end the viewer roots for (Thomas, 2026-11-20): the ball getting free, the colour they picked winning, the circle finally filling. Balls that only fall and stop give them nothing to hope for, and they scroll.
 
@@ -46,7 +46,7 @@ What each scene does, and nothing more. Code draws only this, so a story, hook o
 - growing-ball: one ball bounces inside a circle and grows on every bounce until it fills it. The counter is the bounces.
 - multiply: every ball that hits the wall makes a new one, in a random colour, until they fill the circle. The counter is how full it is, in percent. Colours mean nothing and nothing "wins" or "survives": the bet is whether, or how fast, it fills.
 - race: 2 to 4 coloured balls drop through a field of pegs, three laps; the first to finish wins. This is the only scene with a winner, and the run decides it: never say in advance which colour wins, and never give a ball a role (underdog, leader, comeback). The story says "one colour wins"; the counter names it at the end. Name colours only from one set: green, pink, blue, yellow. Every ball in the race is a racer: there are no grey or extra balls, and the story never asks the viewer to follow "one ball" without saying the viewer picks one ("Pick a colour before they drop").
-- piston-press: one ball bounces inside a circle ringed by six slow pistons. Each piston presses in, carries the balls in front of it into a striped block and crushes them (a crunch and a burst of sparks), then pulls back, and two balls pop out of every crushed one. The count doubles again and again until it passes the goal (100 to 300). The counter is the balls ("{n} BALLS"), and at the end it shows how many there are. The hook names the rule or the goal: "EVERY CRUSH MAKES TWO", "CAN 1 BALL BECOME 200?".
+- piston-press: one ball bounces inside a circle ringed by six slow pistons. Each piston presses in, carries the balls in front of it into a striped block and crushes them (a crunch and a burst of sparks), then pulls back, and two balls pop out of every crushed one. The count doubles again and again until it passes the goal (100 to 200). The counter is the balls ("{n} BALLS"), and at the end it shows how many there are. The hook names the rule or the goal: "EVERY CRUSH MAKES TWO", "CAN 1 BALL BECOME 200?".
 - jaw-crusher: one ball bounces inside a circle around a slowly turning crusher: two rings joined at the middle, each split into two jaws that open and snap shut. Every ball caught inside a ring when it bites is crushed (a crunch and sparks) and becomes two balls of the next colour. The count doubles until it passes the goal (100 to 300). The counter is the balls. The hook names the rule or the goal: "EVERY BITE MAKES TWO", "CAN 1 BALL BECOME 300?".
 - In both crushers the machine is plain white steel and the balls' colours mean nothing: never colour a piston or jaw, never say which colour gets crushed or survives. A `visual` says what a still frame shows: the pistons pressing in (or the jaws open or shut) and how many balls there are.
 
@@ -74,7 +74,8 @@ On-screen text:
 Other fields:
 - `place` is the scene, named the same way in every shot.
 - `story` says in two sentences which scene it is, its numbers, and how it ends.
-- The caption says it was made with AI ("Made with AI"), asks one light question ("Which colour did you pick?"), then has 3 to 5 hashtags including #satisfying.
+- Length: 20 to 28 seconds of shots, 8 to 11 shots (the end card is added after). piston-press needs 26 to 28 s, its pistons are slow; the other scenes 20 to 24 s. The finish lands by about three quarters of the way in.
+- The caption says it was made with AI ("Made with AI"), then gives the viewer a reason to send it to someone: a line that names who to send it to ("Send this to the friend who said it would never fill."), or a pick that has a right answer they can check ("Pick a colour, then send it to someone and see who wins."). Never "Which colour did you pick?" or "Did you think it would make it?": those got 0 comments in 95 tries. Then 3 to 5 hashtags including #satisfying.
 <!-- /script -->
 
 <!-- style -->

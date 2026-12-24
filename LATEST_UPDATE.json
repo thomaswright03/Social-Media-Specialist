@@ -1,12 +1,16 @@
 {
-  "date": "December 8, 2026",
-  "summary": "Three fixes to the satisfying physics Reels: race balls start apart, the clamp rings start open and turn each catch one colour, and the piston videos open at random.",
+  "date": "December 24, 2026",
+  "summary": "After the eval of why no Reel took off: two physics Reels a day instead of five mixed ones, never the same scene twice in three days, never a hook from the last two weeks, and shorter Reels with a reason to send them to a friend.",
   "frontend": [
-    "Nothing changes on this page; the satisfying Reels in History look different from the next physics Reel on (random race starts, open clamp rings, random piston openings)."
+    "The Social Media Specialist page now says two physics Reels a day, at least 6 hours apart, and Today's count is out of two."
   ],
   "other": [
-    "Ball races: the balls start at random spots across the top, at least 140 px apart, with a small random push, so they no longer fall side by side and copy each other's path on the first lap.",
-    "Clamp rings (jaw crusher): the video opens with the rings open and ready to clamp, the first ball drifting inside one, and they snap shut on it at 1 second. Every ball caught in one clamp becomes the same colour, the next one in the palette.",
-    "Pistons: the first ball starts at a random spot and comes into a random piston's chamber at an angle, still crushed in the first second. The two balls out of each crush come out at their own random spots and headings instead of side by side."
+    "Physics only: no more daily explainers (a median of 87 Instagram views, 77% gone in the first 3 seconds) and no Night Desk slot. An explainer, an ad or a Night Desk part can still be made by hand.",
+    "Two a day, the second at least 6 hours after the first, at most 5 started a day. Instagram cut the account's reach on Dec 4 after days of up to 10 near-identical Reels a day.",
+    "Scenes take turns: none is used again within 3 days, replacing one piston and one jaw crusher every day.",
+    "Hooks: code refuses a hook, cover or opening text that repeats one posted in the last 14 days (\"Can 1 ball really become 200?\" was used 41 times), and stages 3 and 4 are shown the recent hooks.",
+    "Physics Reels run 20 to 28 seconds instead of about 35, so more viewers see the finish; piston goals are 100 to 200 so the slow pistons still get there.",
+    "Captions ask viewers to send the Reel to someone instead of asking which colour they picked (0 comments in 95 tries).",
+    "New read-only command reel-eval (social.yml) dumps every Reel's numbers on Instagram, the Facebook Page and YouTube for the next eval."
   ]
 }

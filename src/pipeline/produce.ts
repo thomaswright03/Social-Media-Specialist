@@ -10,7 +10,7 @@ import type { Browser } from "playwright";
 import type { Vault } from "../vault.ts";
 import { loudness, mergeAligned, splitRead, splitReadAt, spokenText, type SoundEffect, type Speak } from "../voice.ts";
 import { audioSeconds, composeHtml, EXPLAINER_MIN_SHOTS_SECONDS, FPS, MIN_SHOTS_SECONDS, mixAudio, mux, renderFrames, run, runOut, timeline, totalSeconds, writeSvgs, type TimedShot } from "./compose.ts";
-import { check, END_CARD, gate, gateProduction, PRODUCTION_AXES, soundCues, type GateResult, type MediaFacts, type Packaging, type ProductionJudgement, type Shot, type TextBox } from "./gates.ts";
+import { check, END_CARD, SATISFYING_SECONDS, gate, gateProduction, PRODUCTION_AXES, soundCues, type GateResult, type MediaFacts, type Packaging, type ProductionJudgement, type Shot, type TextBox } from "./gates.ts";
 import { castSheet, drawScene, drawScenes, lookSheet, NO_CAST, type Cast } from "./scenes.ts";
 import { motionPlan, replanShots, shotMotion, USES_MOTION, type MotionPlan, type ShotMotion } from "./motion.ts";
 import { collisionAudio, physicsPlan, physicsRuntime, physicsStory, USES_PHYSICS } from "./physics.ts";
@@ -303,7 +303,7 @@ export async function runProduce(d: {
     }
   }
   if (voiceProblem) return stop(voiceProblem, reel.subject);
-  const t = timeline(shots, voices, { oneTake, minSeconds: reel.series ? SERIES_SECONDS[0] - END_CARD + 0.3 : reel.format === "explainer" ? EXPLAINER_MIN_SHOTS_SECONDS : MIN_SHOTS_SECONDS });
+  const t = timeline(shots, voices, { oneTake, minSeconds: reel.series ? SERIES_SECONDS[0] - END_CARD + 0.3 : reel.format === "explainer" ? EXPLAINER_MIN_SHOTS_SECONDS : reel.format === "satisfying" ? SATISFYING_SECONDS[0] + 0.3 : MIN_SHOTS_SECONDS });
   const seconds = totalSeconds(t);
   log(`Voiced ${voiceFiles.filter(Boolean).length} lines; the Reel runs ${seconds.toFixed(1)} s over ${t.length} shots.`);
 

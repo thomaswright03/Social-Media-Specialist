@@ -159,12 +159,14 @@ describe("The Night Desk", () => {
     vault.close();
   });
 
-  it("takes the fifth Reel of the day, and the next tries until a part went out (Thomas, 2026-11-23: daily)", () => {
-    expect(LIVE_SERIES).toBe("night-desk");
+  it("takes the fifth Reel of the day while a series is live, and the next tries until a part went out (Thomas, 2026-11-23: daily)", () => {
+    // Off since the eval of 2026-12-24 (physics only); the slot rule still holds for a live series.
+    expect(LIVE_SERIES).toBeNull();
     expect(SERIES_DAY_TRIES).toBe(3);
-    expect([0, 1, 2, 3, 4, 5, 6, 7].map((t) => seriesForSlot(t))).toEqual([null, null, null, null, "night-desk", "night-desk", "night-desk", null]);
+    expect([0, 1, 2, 3, 4, 5, 6, 7].map((t) => seriesForSlot(t, "night-desk"))).toEqual([null, null, null, null, "night-desk", "night-desk", "night-desk", null]);
     expect(seriesForSlot(5, "night-desk", true)).toBeNull();
     expect(seriesForSlot(4, null)).toBeNull();
-    expect(DAILY_MIX[SERIES_SLOT]).toBe("satisfying");
+    expect(DAILY_MIX.every((f) => f === "satisfying")).toBe(true);
+    expect(SERIES_SLOT).toBe(4);
   });
 });

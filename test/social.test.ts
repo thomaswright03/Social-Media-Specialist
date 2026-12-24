@@ -154,13 +154,19 @@ describe("scheduling: from 6 AM until five a day", () => {
   it("goes to tomorrow at 6:20 after 9 PM", () => {
     expect(nextSlot([], new Date("2026-10-28T04:30:00Z")).toISOString()).toBe("2026-10-28T13:20:00.000Z"); // 9:30 PM
   });
-  it("makes another Reel until the day has five, counting yours, with a cap on tries", () => {
-    const c = { date: "2026-10-27", posted: 2, approvedLater: 1, tries: 4, target: DAILY_TARGET, maxTries: MAX_TRIES };
+  it("makes another Reel until the day has two, counting yours, with a cap on tries (the eval, 2026-12-24)", () => {
+    expect(DAILY_TARGET).toBe(2);
+    const c = { date: "2026-10-27", posted: 0, approvedLater: 1, tries: 2, target: DAILY_TARGET, maxTries: MAX_TRIES };
     expect(decideRun(c, NOW).make).toBe(true);
-    expect(decideRun({ ...c, posted: 4 }, NOW)).toMatchObject({ make: false });
+    expect(decideRun({ ...c, posted: 1 }, NOW)).toMatchObject({ make: false });
     expect(decideRun({ ...c, tries: MAX_TRIES }, NOW).make).toBe(false);
     expect(decideRun(c, new Date("2026-10-27T12:30:00Z")).make).toBe(false); // 5:30 AM
     expect(decideRun(c, new Date("2026-10-27T13:03:00Z")).make).toBe(true); // 6:03 AM
+  });
+  it("waits six hours after the day's last post before making the next", () => {
+    const c = { date: "2026-10-27", posted: 1, approvedLater: 0, tries: 1, target: DAILY_TARGET, maxTries: MAX_TRIES };
+    expect(decideRun({ ...c, lastPostAt: new Date(NOW.getTime() - 5 * 3600_000).toISOString() }, NOW)).toMatchObject({ make: false });
+    expect(decideRun({ ...c, lastPostAt: new Date(NOW.getTime() - 6.5 * 3600_000).toISOString() }, NOW).make).toBe(true);
   });
   it("counts today's Instagram posts, the approved ones still to go out today, and today's tries", async () => {
     const vault = await memoryVault(PRODUCTS);
@@ -174,7 +180,7 @@ describe("scheduling: from 6 AM until five a day", () => {
     await vault.saveStage({ stage: 2, subject: "reel:a", attempt: 2, passed: true, output: null, gate: null }, new Date("2026-10-27T13:06:00Z"));
     await vault.saveStage({ stage: 2, subject: "reel:old", attempt: 1, passed: true, output: null, gate: null }, new Date("2026-10-27T05:00:00Z")); // yesterday 10 PM
     const media = async () => [{ timestamp: "2026-10-27T14:00:00+0000" }, { timestamp: "2026-10-27T06:00:00+0000" }];
-    expect(await countToday(vault, media, NOW)).toEqual({ date: "2026-10-27", posted: 1, approvedLater: 1, tries: 1, target: 5, maxTries: MAX_TRIES });
+    expect(await countToday(vault, media, NOW)).toEqual({ date: "2026-10-27", posted: 1, approvedLater: 1, tries: 1, target: 2, maxTries: MAX_TRIES, lastPostAt: "2026-10-27T14:00:00.000Z" });
   });
   it("leaves extra Reels out of the day's five and its tries (Thomas, 2026-11-29)", async () => {
     const vault = await memoryVault(PRODUCTS);
