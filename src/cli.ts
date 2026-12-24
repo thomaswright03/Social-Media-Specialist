@@ -70,6 +70,7 @@ import { runProduce } from "./pipeline/produce.ts";
 import { ENTERTAINMENT, isFormat, SCENE_TEXT, type Format } from "./pipeline/formats.ts";
 import { syncLatestUpdate } from "./latest-update.ts";
 import { refreshPlatforms } from "./platforms.ts";
+import { reelEval } from "./reel-eval.ts";
 import { Vault } from "./vault.ts";
 import { soundEffect, speak } from "./voice.ts";
 
@@ -521,6 +522,18 @@ async function main() {
       console.log(`\n${p.productName ?? "Wright AI Solutions"}: ${p.headline}\n${p.subline ?? ""}\n\n${fullCaption(p)}\n\nImage saved to preview.jpg (nothing saved to the Vault, nothing posted).`);
     } finally {
       await renderer.close();
+      vault.close();
+    }
+    return;
+  }
+
+  // Read only: every Reel's numbers on Instagram, the Page and YouTube, and the Vault's records of them, for an eval.
+  if (command === "reel-eval") {
+    const vault = connect();
+    try {
+      const token = await currentToken(vault, { log }).catch(() => null);
+      await reelEval({ vault, token: token?.token ?? null, log });
+    } finally {
       vault.close();
     }
     return;

@@ -26,7 +26,7 @@ on:
         description: Which command to run
         type: choice
         default: run
-        options: [run, publish, reel-drafts, preview, diagnose, research, accounts-test, ideas, script, produce, requests, instagram-test, page-audit, platforms, youtube-test, youtube-backfill, youtube-video, page-repost, hitta-test, voice-test]
+        options: [run, reel-eval, publish, reel-drafts, preview, diagnose, research, accounts-test, ideas, script, produce, requests, instagram-test, page-audit, platforms, youtube-test, youtube-backfill, youtube-video, page-repost, hitta-test, voice-test]
       format:
         description: For ideas, a format to make (ad, story, satisfying, explainer); empty follows the 80/20 mix. For research and accounts-test, the format to study; empty takes all four
         type: string
@@ -198,7 +198,7 @@ jobs:
       # Reads the length of each video for the diagnosis and the research,
       # measures cuts, sound and frames for the research, and makes the Reel.
       - name: Check ffmpeg
-        if: steps.go.outputs.yes == 'true' && (env.COMMAND == 'diagnose' || env.COMMAND == 'research' || env.COMMAND == 'produce')
+        if: steps.go.outputs.yes == 'true' && (env.COMMAND == 'diagnose' || env.COMMAND == 'reel-eval' || env.COMMAND == 'research' || env.COMMAND == 'produce')
         run: command -v ffprobe >/dev/null && command -v ffmpeg >/dev/null || (sudo apt-get update && sudo apt-get install -y ffmpeg)
 
       # WhisperX times the narrator's words from the audio itself (forced
@@ -244,6 +244,14 @@ jobs:
         id: social
         if: steps.go.outputs.yes == 'true' && env.COMMAND != 'hourly' && env.COMMAND != 'requests'
         run: npx social "$COMMAND" "$REEL_SUBJECT"
+
+      - name: Keep the eval
+        if: always() && env.COMMAND == 'reel-eval' && steps.social.outcome != 'skipped'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: reel-eval
+          path: eval/
+          if-no-files-found: ignore
 
       - name: Keep the preview
         if: env.COMMAND == 'preview' && steps.social.outcome == 'success'
