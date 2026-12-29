@@ -75,6 +75,22 @@ export function shortTitle(headline: string): string {
   return `${cut.slice(0, Math.max(cut.lastIndexOf(" "), 40)).trim()}…`;
 }
 
+/**
+ * A Short's description: the Page's text with Instagram's "Follow" asks turned into "Subscribe", and a subscribe line
+ * when it has none. The weekly eval of 2026-12-29 found YouTube gave 86% of the week's views (10,585 on 17 Shorts)
+ * and not one new subscriber, while the description carried no ask at all.
+ */
+export const SUBSCRIBE_LINE = "Subscribe for a new one every day.";
+export function shortDescription(text: string): string {
+  const out = text.replace(/\bfollow (?=for\b)/gi, (m) => (m[0] === "F" ? "Subscribe " : "subscribe "));
+  if (/\bsubscribe\b/i.test(out)) return out;
+  const lines = out.split("\n");
+  // Before the hashtags and the link, which close the text.
+  let at = lines.length;
+  while (at > 0 && (/^\s*(#|👉|$)/u.test(lines[at - 1]!))) at--;
+  return [...lines.slice(0, at), SUBSCRIBE_LINE, ...lines.slice(at)].join("\n");
+}
+
 /** YouTube tags: the hashtags without "#", within its 500-character limit. */
 export function shortTags(hashtags: string[]): string[] {
   const out: string[] = [];

@@ -1,0 +1,255 @@
+{
+ "thisWeek": {
+  "at": "2026-12-29T20:30:03.214Z",
+  "window": {
+   "from": "2026-12-22T20:30:03.214Z",
+   "to": "2026-12-29T20:30:03.214Z"
+  },
+  "followers": {
+   "instagram": 15,
+   "facebook": 11,
+   "youtube": 42
+  },
+  "instagram": {
+   "posted": 17,
+   "views": {
+    "n": 17,
+    "total": 1747,
+    "median": 117,
+    "top": 167
+   },
+   "shares": 0,
+   "saves": 0,
+   "comments": 0,
+   "avgWatchSeconds": 6,
+   "skipRate": 0.534,
+   "reachDaily": 247,
+   "best": [
+    {
+     "permalink": "https://www.instagram.com/reel/DhYuZmZu9oi/",
+     "scene": "multiply",
+     "views": 167,
+     "shares": 0,
+     "hook": "Which number will be on the last ball that fills the circle?"
+    },
+    {
+     "permalink": "https://www.instagram.com/reel/DhWDyv3hOzP/",
+     "scene": "jaw-crusher",
+     "views": 161,
+     "shares": 0,
+     "hook": "Will one ball become 200 in 20, 60 or 100 bites?"
+    },
+    {
+     "permalink": "https://www.instagram.com/reel/Dhfmk1kKonN/",
+     "scene": "escape-rings",
+     "views": 143,
+     "shares": 0,
+     "hook": "Is one tiny ball really getting out of 15 spinning rings?"
+    }
+   ]
+  },
+  "facebook": {
+   "posted": 17,
+   "plays": {
+    "n": 17,
+    "total": 5009,
+    "median": 229,
+    "top": 1323
+   },
+   "avgWatchSeconds": 7.55
+  },
+  "youtube": {
+   "posted": 17,
+   "views": {
+    "n": 17,
+    "total": 10585,
+    "median": 895,
+    "top": 1056
+   },
+   "channelViews": 58572
+  },
+  "byScene": {
+   "race": {
+    "posted": 2,
+    "igMedian": 126.5,
+    "fbMedian": 220,
+    "ytMedian": 910.5,
+    "shares": 0
+   },
+   "multiply": {
+    "posted": 2,
+    "igMedian": 145,
+    "fbMedian": 217.5,
+    "ytMedian": 524.5,
+    "shares": 0
+   },
+   "escape-rings": {
+    "posted": 2,
+    "igMedian": 130,
+    "fbMedian": 393,
+    "ytMedian": 921,
+    "shares": 0
+   },
+   "piston-press": {
+    "posted": 3,
+    "igMedian": 116,
+    "fbMedian": 261,
+    "ytMedian": 1019,
+    "shares": 0
+   },
+   "growing-ball": {
+    "posted": 1,
+    "igMedian": 127,
+    "fbMedian": 588,
+    "ytMedian": 995,
+    "shares": 0
+   },
+   "jaw-crusher": {
+    "posted": 2,
+    "igMedian": 140.5,
+    "fbMedian": 238,
+    "ytMedian": 913,
+    "shares": 0
+   },
+   "explainer": {
+    "posted": 5,
+    "igMedian": 38,
+    "fbMedian": 96,
+    "ytMedian": 3,
+    "shares": 0
+   },
+   "other": {
+    "posted": 0,
+    "igMedian": null,
+    "fbMedian": 41,
+    "ytMedian": null,
+    "shares": 0
+   }
+  },
+  "pipeline": {
+   "started": 35,
+   "posted": 17
+  },
+  "passTest": {
+   "reelsOver1k": 0,
+   "sharesPer1k": 0,
+   "passed": false
+  }
+ },
+ "weekBefore": {
+  "at": "2026-12-29T20:30:03.214Z",
+  "window": {
+   "from": "2026-12-15T20:30:03.214Z",
+   "to": "2026-12-22T20:30:03.214Z"
+  },
+  "followers": {
+   "instagram": 15,
+   "facebook": 11,
+   "youtube": 42
+  },
+  "instagram": {
+   "posted": 26,
+   "views": {
+    "n": 26,
+    "total": 2939,
+    "median": 134,
+    "top": 172
+   },
+   "shares": 0,
+   "saves": 0,
+   "comments": 0,
+   "avgWatchSeconds": 6.75,
+   "skipRate": 0.601,
+   "reachDaily": 446,
+   "best": [
+    {
+     "permalink": "https://www.instagram.com/reel/DhQJm8eAVJ7/",
+     "scene": "piston-press",
+     "views": 172,
+     "shares": 0,
+     "hook": "Can one ball really become 150 by getting crushed?"
+    },
+    {
+     "permalink": "https://www.instagram.com/reel/DhLx_VlND-6/",
+     "scene": "satisfying",
+     "views": 154,
+     "shares": 0,
+     "hook": "Can 1 ball really become 300 before the jaws snap 40 times?"
+    },
+    {
+     "permalink": "https://www.instagram.com/reel/DhIbD3vAGod/",
+     "scene": "piston-press",
+     "views": 154,
+     "shares": 0,
+     "hook": "Can 1 ball really become 200 by getting crushed?"
+    }
+   ]
+  },
+  "facebook": {
+   "posted": 26,
+   "plays": {
+    "n": 26,
+    "total": 5983,
+    "median": 217,
+    "top": 700
+   },
+   "avgWatchSeconds": 7.65
+  },
+  "youtube": {
+   "posted": 26,
+   "views": {
+    "n": 26,
+    "total": 5850,
+    "median": 9.5,
+    "top": 1196
+   },
+   "channelViews": 58572
+  },
+  "byScene": {
+   "explainer": {
+    "posted": 10,
+    "igMedian": 60.5,
+    "fbMedian": 39,
+    "ytMedian": 8,
+    "shares": 0
+   },
+   "jaw-crusher": {
+    "posted": 5,
+    "igMedian": 141,
+    "fbMedian": 220,
+    "ytMedian": 1035,
+    "shares": 0
+   },
+   "piston-press": {
+    "posted": 6,
+    "igMedian": 148.5,
+    "fbMedian": 388,
+    "ytMedian": 14.5,
+    "shares": 0
+   },
+   "satisfying": {
+    "posted": 5,
+    "igMedian": 140,
+    "fbMedian": 232,
+    "ytMedian": 10,
+    "shares": 0
+   },
+   "other": {
+    "posted": 0,
+    "igMedian": null,
+    "fbMedian": 401.5,
+    "ytMedian": null,
+    "shares": 0
+   }
+  },
+  "pipeline": {
+   "started": 50,
+   "posted": 26
+  },
+  "passTest": {
+   "reelsOver1k": 0,
+   "sharesPer1k": 0,
+   "passed": false
+  }
+ }
+}

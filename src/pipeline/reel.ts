@@ -13,7 +13,7 @@ import { usageMark, usageSince, usageText, type ClaudeUsage } from "../claude-us
 import { pageText, type FacebookPageClient } from "../facebook.ts";
 import { InstagramError, type InstagramClient } from "../instagram.ts";
 import { SITE_URL } from "../site.ts";
-import type { YouTubeClient } from "../youtube.ts";
+import { shortDescription, type YouTubeClient } from "../youtube.ts";
 import type { Product, Vault } from "../vault.ts";
 import type { Format } from "./formats.ts";
 import { PHYSICS_KINDS } from "./physics.ts";
@@ -246,7 +246,7 @@ export async function runReel(d: {
   }
   if (d.youtube) {
     const yt = d.youtube;
-    elsewhere.push(["YouTube as a Short", async () => (await yt.uploadShort(video, { title, description: text, tags: pre.packaging!.keywords })).url]);
+    elsewhere.push(["YouTube as a Short", async () => (await yt.uploadShort(video, { title, description: shortDescription(text), tags: pre.packaging!.keywords })).url]);
   }
   for (const [where, send] of elsewhere) {
     try {
