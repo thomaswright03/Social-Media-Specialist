@@ -102,3 +102,15 @@ A Claude session working in this repo with `HITTA_API_KEY` in its environment fo
 
 The host must be reachable: GitHub Actions can reach it; a Claude cloud environment needs
 `34-67-123-90.sslip.io` on its network allowlist.
+
+## Weekly evaluation (Thomas, 2026-12-29)
+
+"Schedule a weekly social media specialist performance evaluation and feel free to make changes and merge without my
+permission just for that. This should be autonomous." Every Monday a fresh Claude session runs `reel-eval`
+(social.yml), reads eval/weekly-summary.json from its artifact (`weeklySummary` in `src/weekly-eval.ts`), compares it
+with last week's file in `eval/weekly/`, decides what to change, and opens and merges its own PR with
+`eval/weekly/<date>.json` and `.md` (numbers, what it changed and why, what it left alone). It may change content and
+pacing settings (scenes, hooks, lengths, captions, prompts, posts a day within 1 to 3, the eval's own code). It never
+weakens the rules above: approvals, the quality gates and `mayAutoPost`, the security rules, the backup-plan
+retry limits, logging, and it adds no new place to post. At most two changes a week, each with the number that
+should move and a test, so the next week can tell what worked. Keep the tests in `test/weekly-eval.test.ts` passing.

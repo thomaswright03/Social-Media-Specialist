@@ -1,16 +1,12 @@
 {
-  "date": "December 24, 2026",
-  "summary": "After the eval of why no Reel took off: two physics Reels a day instead of five mixed ones, never the same scene twice in three days, never a hook from the last two weeks, and shorter Reels with a reason to send them to a friend.",
+  "date": "December 29, 2026",
+  "summary": "A weekly evaluation now runs on its own every Monday: it pulls every Reel's numbers, compares them with the week before and makes up to two changes itself. The first one asks YouTube viewers to subscribe.",
   "frontend": [
-    "The Social Media Specialist page now says two physics Reels a day, at least 6 hours apart, and Today's count is out of two."
+    "No change on the Vault page this round; the weekly reports are in the repo under eval/weekly/."
   ],
   "other": [
-    "Physics only: no more daily explainers (a median of 87 Instagram views, 77% gone in the first 3 seconds) and no Night Desk slot. An explainer, an ad or a Night Desk part can still be made by hand.",
-    "Two a day, the second at least 6 hours after the first, at most 5 started a day. Instagram cut the account's reach on Dec 4 after days of up to 10 near-identical Reels a day.",
-    "Scenes take turns: none is used again within 3 days, replacing one piston and one jaw crusher every day.",
-    "Hooks: code refuses a hook, cover or opening text that repeats one posted in the last 14 days (\"Can 1 ball really become 200?\" was used 41 times), and stages 3 and 4 are shown the recent hooks.",
-    "Physics Reels run 20 to 28 seconds instead of about 35, so more viewers see the finish; piston goals are 100 to 200 so the slow pistons still get there.",
-    "Captions ask viewers to send the Reel to someone instead of asking which colour they picked (0 comments in 95 tries).",
-    "New read-only command reel-eval (social.yml) dumps every Reel's numbers on Instagram, the Facebook Page and YouTube for the next eval."
+    "Weekly eval, Dec 29: Instagram still hasn't recovered (median 117 views a Reel, 0 shares, reach about 247 a day). YouTube gave 86% of the week's views (10,585 on 17 Shorts) but no new subscribers.",
+    "YouTube Shorts now end with \"Subscribe for a new one every day.\" Next week's eval checks subscribers gained.",
+    "reel-eval also writes a weekly summary (views, shares, reach, followers, each scene on each platform, and the pass test), and each week's summary is kept for the next comparison."
   ]
 }

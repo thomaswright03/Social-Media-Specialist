@@ -8,6 +8,7 @@ import { call, FB_HOST, findPage, instagramClient } from "./instagram.ts";
 import { ffprobeSeconds } from "./pipeline/diagnose.ts";
 import { YT_API, YT_TOKEN_URL, youtubeCreds } from "./youtube.ts";
 import type { Vault } from "./vault.ts";
+import { weeklySummary } from "./weekly-eval.ts";
 
 const cut = (v: unknown, n: number) => (typeof v === "string" ? v.slice(0, n) : v == null ? null : JSON.stringify(v).slice(0, n));
 
@@ -139,5 +140,8 @@ export async function reelEval(d: { vault: Vault; token: string | null; log: (m:
   };
   await mkdir("eval", { recursive: true });
   await writeFile("eval/reel-eval.json", JSON.stringify(out, null, 1));
-  d.log("Wrote eval/reel-eval.json (nothing posted, nothing changed).");
+  // The weekly evaluation's numbers for this week and the one before (src/weekly-eval.ts).
+  const now = new Date(out.at);
+  await writeFile("eval/weekly-summary.json", JSON.stringify({ thisWeek: weeklySummary(out, now), weekBefore: weeklySummary(out, now, 7) }, null, 1));
+  d.log("Wrote eval/reel-eval.json and eval/weekly-summary.json (nothing posted, nothing changed).");
 }
